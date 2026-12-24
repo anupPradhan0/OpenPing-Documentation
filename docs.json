@@ -49,6 +49,13 @@
           "contact-fields",
           "pipelines"
         ]
+      },
+      {
+        "group": "Templates",
+        "icon": "file-lines",
+        "pages": [
+          "templates"
+        ]
       }
     ]
   },
