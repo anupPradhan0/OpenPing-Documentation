@@ -15,112 +15,130 @@
   },
   "favicon": "/favicon.svg",
   "navigation": {
-    "groups": [
+    "tabs": [
       {
-        "group": "Start here",
-        "icon": "bolt",
-        "pages": [
-          "index",
-          "first-campaign",
-          "connect-whatsapp",
-          "overview",
-          "editions",
-          "self-host"
+        "tab": "Guides",
+        "icon": "book-open",
+        "groups": [
+          {
+            "group": "Start here",
+            "icon": "bolt",
+            "pages": [
+              "index",
+              "first-campaign",
+              "connect-whatsapp",
+              "overview"
+            ]
+          },
+          {
+            "group": "Campaigns",
+            "icon": "bullhorn",
+            "pages": [
+              "what-is-a-campaign",
+              "send-a-campaign",
+              "campaign-report",
+              "sending-limits",
+              "retarget"
+            ]
+          },
+          {
+            "group": "Templates",
+            "icon": "file-lines",
+            "pages": [
+              "templates",
+              "create-a-template"
+            ]
+          },
+          {
+            "group": "Contacts and CRM",
+            "icon": "address-book",
+            "pages": [
+              "contacts",
+              "import-contacts",
+              "opt-outs",
+              "contact-fields",
+              "pipelines"
+            ]
+          },
+          {
+            "group": "Inbox and automation",
+            "icon": "inbox",
+            "pages": [
+              "inbox",
+              "automation",
+              "automation-triggers",
+              "automation-steps",
+              "automation-replies",
+              "campaign-replies"
+            ]
+          },
+          {
+            "group": "Account and team",
+            "icon": "gear",
+            "pages": [
+              "settings",
+              "team",
+              "whatsapp-accounts",
+              "billing"
+            ]
+          },
+          {
+            "group": "Resellers",
+            "icon": "layer-group",
+            "pages": [
+              "resellers",
+              "white-label"
+            ]
+          }
         ]
       },
       {
-        "group": "Campaigns",
-        "icon": "bullhorn",
-        "pages": [
-          "what-is-a-campaign",
-          "send-a-campaign",
-          "campaign-report",
-          "sending-limits",
-          "retarget"
-        ]
-      },
-      {
-        "group": "Contacts and CRM",
-        "icon": "address-book",
-        "pages": [
-          "contacts",
-          "import-contacts",
-          "opt-outs",
-          "contact-fields",
-          "pipelines"
-        ]
-      },
-      {
-        "group": "Templates",
-        "icon": "file-lines",
-        "pages": [
-          "templates",
-          "create-a-template"
-        ]
-      },
-      {
-        "group": "Inbox",
-        "icon": "inbox",
-        "pages": [
-          "inbox"
-        ]
-      },
-      {
-        "group": "Automation",
-        "icon": "robot",
-        "pages": [
-          "automation",
-          "automation-triggers",
-          "automation-steps",
-          "automation-replies",
-          "campaign-replies"
-        ]
-      },
-      {
-        "group": "Account",
-        "icon": "gear",
-        "pages": [
-          "settings"
-        ]
-      },
-      {
-        "group": "Developers",
+        "tab": "Developers",
         "icon": "code",
-        "pages": [
-          "api",
-          "integrate",
-          "sdk-python",
-          "sdk-typescript",
-          "sdk-go",
-          "sdk-php",
-          "sdk-rust",
-          "api-fields",
-          "api-reference"
+        "groups": [
+          {
+            "group": "Get started",
+            "icon": "rocket",
+            "pages": [
+              "api",
+              "integrate",
+              "self-host"
+            ]
+          },
+          {
+            "group": "SDKs",
+            "icon": "cube",
+            "pages": [
+              "sdk-python",
+              "sdk-typescript",
+              "sdk-go",
+              "sdk-php",
+              "sdk-rust"
+            ]
+          },
+          {
+            "group": "Reference",
+            "icon": "list",
+            "pages": [
+              "api-reference",
+              "api-fields"
+            ]
+          }
         ]
       },
       {
-        "group": "Teams and billing",
-        "icon": "users",
-        "pages": [
-          "team",
-          "whatsapp-accounts",
-          "billing"
-        ]
-      },
-      {
-        "group": "Resellers",
-        "icon": "layer-group",
-        "pages": [
-          "resellers",
-          "white-label"
-        ]
-      },
-      {
-        "group": "Help",
+        "tab": "Help",
         "icon": "circle-question",
-        "pages": [
-          "fix-a-problem",
-          "words"
+        "groups": [
+          {
+            "group": "Help",
+            "icon": "circle-question",
+            "pages": [
+              "fix-a-problem",
+              "words",
+              "editions"
+            ]
+          }
         ]
       }
     ]
@@ -132,18 +150,22 @@
         "href": "https://www.openping.in"
       },
       {
-        "label": "Sign in",
-        "href": "https://app.openping.in/login"
+        "type": "github",
+        "href": "https://github.com/openping-in/OpenPing"
       }
     ],
     "primary": {
-      "type": "github",
-      "href": "https://github.com/openping-in/OpenPing"
+      "type": "button",
+      "label": "Open OpenPing",
+      "href": "https://app.openping.in/login"
     }
   },
   "footer": {
     "socials": {
       "github": "https://github.com/openping-in"
     }
+  },
+  "search": {
+    "prompt": "What do you want to do?"
   }
 }

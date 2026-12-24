@@ -16,4 +16,4 @@ Each page is one `.mdx` file. To add one, create the file and add its name to `n
 
 Keep the file names. The app and the SDKs link to `openping.in/docs/<name>`, which redirects here. If you rename a page, add a redirect in `docs.json`.
 
-Screenshots are WebP files in `images/`, cut close to the part that matters, with the rings and numbers drawn on the picture. Use made-up people and numbers in them. A page about something only the Enterprise Edition has gets `tag: "EE"`.
+Screenshots are WebP files in `images/`, cut close to the part that matters, with the rings and numbers drawn on the picture. Use made-up people and numbers in them. A page about something only the Enterprise Edition has gets `tag: "Enterprise"`.

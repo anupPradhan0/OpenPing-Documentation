@@ -13,37 +13,65 @@ description: "Something does not work? Find it here, and see what to do."
 
 ## I cannot send
 
-| Problem | What to do |
-| --- | --- |
-| **The send button is grey** | Read the small text next to it. Usually the consent box is not ticked, or a blank is empty. See [Send a campaign](/send-a-campaign). |
-| **My template is not in the list** | It must say Approved. Open [Templates](/templates) and click **Sync with Meta**. |
-| **The campaign says Waiting** | You reached your [daily limit](/sending-limits). It goes on by itself. |
-| **The campaign stays on Queued** | If you run OpenPing yourself, the worker may be off. Run `docker compose up -d`. See [Install it yourself](/self-host). |
+<AccordionGroup>
+  <Accordion title="The send button is grey">
+    Read the small text next to it. Usually the consent box is not ticked, or a blank is empty. See [Send a campaign](/send-a-campaign).
+  </Accordion>
+  <Accordion title="My template is not in the list">
+    It must say Approved. Open [Templates](/templates) and click **Sync with Meta**.
+  </Accordion>
+  <Accordion title="The campaign says Waiting">
+    You reached your [daily limit](/sending-limits). It goes on by itself.
+  </Accordion>
+  <Accordion title="The campaign stays on Queued">
+    If you run OpenPing yourself, the worker may be off. Run `docker compose up -d`. See [Install it yourself](/self-host).
+  </Accordion>
+</AccordionGroup>
 
 ## My messages do not arrive
 
-| Problem | What to do |
-| --- | --- |
-| **Many people say Failed** | Open the [report](/campaign-report) and read the Note for each person. |
-| **“The number may not be on WhatsApp”** | Check the country code in your [file](/import-contacts). |
-| **“Meta capped marketing messages”** | Wait 24 hours, then try those people again. |
-| **Delivered stays at zero** | Meta cannot reach your OpenPing. Check [Let messages come in](/connect-whatsapp#let-messages-come-in). |
+<AccordionGroup>
+  <Accordion title="Many people say Failed">
+    Open the [report](/campaign-report) and read the Note for each person.
+  </Accordion>
+  <Accordion title="“The number may not be on WhatsApp”">
+    Check the country code in your [file](/import-contacts).
+  </Accordion>
+  <Accordion title="“Meta capped marketing messages”">
+    Wait 24 hours, then try those people again.
+  </Accordion>
+  <Accordion title="Delivered stays at zero">
+    Meta cannot reach your OpenPing. Check [Let messages come in](/connect-whatsapp#let-messages-come-in).
+  </Accordion>
+</AccordionGroup>
 
 ## I do not get answers from people
 
-| Problem | What to do |
-| --- | --- |
-| **The Inbox is empty** | Check that `messages` is on at Meta. See [Let messages come in](/connect-whatsapp#let-messages-come-in). |
-| **I cannot type an answer** | The last message is older than 24 hours. Send a [template](/inbox#when-the-24-hours-are-over). |
-| **The message box is missing** | Replies are turned off. See [If you cannot answer](/inbox#if-you-cannot-answer). |
+<AccordionGroup>
+  <Accordion title="The Inbox is empty">
+    Check that `messages` is on at Meta. See [Let messages come in](/connect-whatsapp#let-messages-come-in).
+  </Accordion>
+  <Accordion title="I cannot type an answer">
+    The last message is older than 24 hours. Send a [template](/inbox#when-the-24-hours-are-over).
+  </Accordion>
+  <Accordion title="The message box is missing">
+    Replies are turned off. See [If you cannot answer](/inbox#if-you-cannot-answer).
+  </Accordion>
+</AccordionGroup>
 
 ## My flow does not answer
 
-| Problem | What to do |
-| --- | --- |
-| **It says Off** | Open it, click **Save**, and turn on **Live**. |
-| **It says “to fix”** | A message is empty or a block is not connected. |
-| **It is Live but quiet** | Check the word. Use **Contains**. See [What starts a flow](/automation-triggers). |
+<AccordionGroup>
+  <Accordion title="It says Off">
+    Open it, click **Save**, and turn on **Live**.
+  </Accordion>
+  <Accordion title="It says “to fix”">
+    A message is empty or a block is not connected.
+  </Accordion>
+  <Accordion title="It is Live but quiet">
+    Check the word. Use **Contains**. See [What starts a flow](/automation-triggers).
+  </Accordion>
+</AccordionGroup>
 
 ## I cannot see a page or a button
 

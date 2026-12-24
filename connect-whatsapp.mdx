@@ -27,7 +27,10 @@ Open a text file and paste each thing into it as you find it.
     Open **App settings**, then **Basic**. Next to App secret, click **Show** and copy it.
   </Step>
   <Step title="Make an access token">
-    Open Meta Business settings, then **System users**. Add a system user and give it your app and your WhatsApp account. Click **Generate token** and choose **Never** for when it ends. Tick `whatsapp_business_management` and `whatsapp_business_messaging`. Copy the token.
+    Open Meta Business settings, then **System users**. Add a system user and give it your app and your WhatsApp account. Click **Generate token** and choose **Never** for when it ends. Tick these two, then copy the token:
+
+    - `whatsapp_business_management`
+    - `whatsapp_business_messaging`
   </Step>
 </Steps>
 
@@ -39,12 +42,12 @@ Open a text file and paste each thing into it as you find it.
 
 <Steps>
   <Step title="Click I have them">
-    <Frame caption="The first screen">
+    <Frame>
       <img src="/images/wa-have.webp" alt="The first screen" />
     </Frame>
   </Step>
   <Step title="Paste each thing into its box">
-    <Frame caption="The four boxes">
+    <Frame>
       <img src="/images/wa-paste.webp" alt="The four boxes" />
     </Frame>
 
@@ -72,7 +75,14 @@ Without this part you can send, but you do not see answers. OpenPing shows you t
     Paste the Callback URL and the Verify token, then click **Verify and save**.
   </Step>
   <Step title="Turn on the messages">
-    In the list of webhook fields, turn on `messages`, `user_preferences`, `message_template_status_update`, `message_template_quality_update`, `message_template_components_update` and `template_category_update`.
+    In the list of webhook fields, turn on these six:
+
+    - `messages`
+    - `user_preferences`
+    - `message_template_status_update`
+    - `message_template_quality_update`
+    - `message_template_components_update`
+    - `template_category_update`
   </Step>
 </Steps>
 
@@ -82,7 +92,7 @@ Without this part you can send, but you do not see answers. OpenPing shows you t
   <Step title="Send “hi” from another phone to your WhatsApp number">
   </Step>
   <Step title="Open the Inbox">
-    <Frame caption="The Inbox in the menu">
+    <Frame>
       <img src="/images/open-inbox.webp" alt="The Inbox in the menu" />
     </Frame>
   </Step>
@@ -100,3 +110,9 @@ Without this part you can send, but you do not see answers. OpenPing shows you t
 | **Meta cannot verify the Callback URL** | The address must be public and start with https. An address on your own computer does not work. |
 | **No messages come in** | Check that `messages` is on in the list of webhook fields. |
 | **It worked, and then it stopped** | You used the 24-hour token. Make a new one that never ends, and connect again. |
+
+## Next step
+
+<Card title="Import your contacts" icon="address-book" href="/import-contacts" horizontal>
+  Bring your list into OpenPing from an Excel or CSV file.
+</Card>
