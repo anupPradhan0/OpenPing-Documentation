@@ -103,7 +103,8 @@
         "icon": "users",
         "pages": [
           "team",
-          "whatsapp-accounts"
+          "whatsapp-accounts",
+          "billing"
         ]
       }
     ]
