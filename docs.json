@@ -119,7 +119,8 @@
         "group": "Help",
         "icon": "circle-question",
         "pages": [
-          "fix-a-problem"
+          "fix-a-problem",
+          "words"
         ]
       }
     ]
