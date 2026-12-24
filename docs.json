@@ -87,7 +87,8 @@
         "group": "Developers",
         "icon": "code",
         "pages": [
-          "api"
+          "api",
+          "integrate"
         ]
       }
     ]
