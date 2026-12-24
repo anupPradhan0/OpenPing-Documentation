@@ -97,6 +97,13 @@
           "api-fields",
           "api-reference"
         ]
+      },
+      {
+        "group": "Teams and billing",
+        "icon": "users",
+        "pages": [
+          "team"
+        ]
       }
     ]
   },
