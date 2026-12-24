@@ -45,7 +45,8 @@
         "pages": [
           "contacts",
           "import-contacts",
-          "opt-outs"
+          "opt-outs",
+          "contact-fields"
         ]
       }
     ]
