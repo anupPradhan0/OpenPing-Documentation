@@ -75,6 +75,13 @@
           "automation-replies",
           "campaign-replies"
         ]
+      },
+      {
+        "group": "Account",
+        "icon": "gear",
+        "pages": [
+          "settings"
+        ]
       }
     ]
   },
