@@ -1,0 +1,102 @@
+---
+title: "Connect your WhatsApp number"
+sidebarTitle: "Connect WhatsApp"
+description: "Link your own WhatsApp Business number, so messages go out from your business."
+---
+
+<Info>
+  **In short**
+
+  - You connect once. OpenPing opens this by itself the first time you sign in.
+  - You copy **four things** from Meta and paste them into OpenPing.
+  - You need a Meta Business account, and a phone number for WhatsApp Business.
+</Info>
+
+## Get four things from Meta
+
+Open a text file and paste each thing into it as you find it.
+
+<Steps>
+  <Step title="Open your Meta app">
+    Go to [developers.facebook.com/apps](https://developers.facebook.com/apps) and sign in. Click your app. No app yet? Create one of the type Business, and add WhatsApp to it.
+  </Step>
+  <Step title="Copy the two IDs">
+    In your app, open **WhatsApp**, then **API Setup**. Copy the **Phone number ID** and the **WhatsApp Business Account ID**.
+  </Step>
+  <Step title="Copy the app secret">
+    Open **App settings**, then **Basic**. Next to App secret, click **Show** and copy it.
+  </Step>
+  <Step title="Make an access token">
+    Open Meta Business settings, then **System users**. Add a system user and give it your app and your WhatsApp account. Click **Generate token** and choose **Never** for when it ends. Tick `whatsapp_business_management` and `whatsapp_business_messaging`. Copy the token.
+  </Step>
+</Steps>
+
+<Warning>
+  Do not use the token from the API Setup page. It stops after 24 hours. Keep the token and the app secret private, like a password.
+</Warning>
+
+## Paste them into OpenPing
+
+<Steps>
+  <Step title="Click I have them">
+    <Frame caption="The first screen">
+      <img src="/images/wa-have.webp" alt="The first screen" />
+    </Frame>
+  </Step>
+  <Step title="Paste each thing into its box">
+    <Frame caption="The four boxes">
+      <img src="/images/wa-paste.webp" alt="The four boxes" />
+    </Frame>
+
+    1. **Access token**: The long one that starts with EAA.
+    2. **WhatsApp Business Account ID**: Only numbers.
+    3. **Phone number ID**: Only numbers. It is not your phone number.
+    4. **App secret**: Letters and numbers.
+    5. **Connect**: Click this last.
+  </Step>
+</Steps>
+
+<Tip>
+  If you see a button **Connect with Facebook**, you can use it instead. Sign in to Facebook and follow the screens.
+</Tip>
+
+## Let messages come in
+
+Without this part you can send, but you do not see answers. OpenPing shows you two things to copy: the **Callback URL** and the **Verify token**.
+
+<Steps>
+  <Step title="Open your Meta app again">
+    Click **WhatsApp**, then **Configuration**.
+  </Step>
+  <Step title="Paste both and save">
+    Paste the Callback URL and the Verify token, then click **Verify and save**.
+  </Step>
+  <Step title="Turn on the messages">
+    In the list of webhook fields, turn on `messages`, `user_preferences`, `message_template_status_update`, `message_template_quality_update`, `message_template_components_update` and `template_category_update`.
+  </Step>
+</Steps>
+
+## Check that it works
+
+<Steps>
+  <Step title="Send “hi” from another phone to your WhatsApp number">
+  </Step>
+  <Step title="Open the Inbox">
+    <Frame caption="The Inbox in the menu">
+      <img src="/images/open-inbox.webp" alt="The Inbox in the menu" />
+    </Frame>
+  </Step>
+</Steps>
+
+<Check>
+  **It worked if** your “hi” is in the Inbox. Next, [write your first template](/create-a-template).
+</Check>
+
+## If it does not work
+
+| What happens | What to do |
+| --- | --- |
+| **Connect shows an error** | Check that the token has both permissions. Check that you pasted the phone number ID, not the phone number. |
+| **Meta cannot verify the Callback URL** | The address must be public and start with https. An address on your own computer does not work. |
+| **No messages come in** | Check that `messages` is on in the list of webhook fields. |
+| **It worked, and then it stopped** | You used the 24-hour token. Make a new one that never ends, and connect again. |

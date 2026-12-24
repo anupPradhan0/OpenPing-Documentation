@@ -21,7 +21,8 @@
         "icon": "bolt",
         "pages": [
           "index",
-          "first-campaign"
+          "first-campaign",
+          "connect-whatsapp"
         ]
       }
     ]
