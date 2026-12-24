@@ -72,7 +72,8 @@
           "automation",
           "automation-triggers",
           "automation-steps",
-          "automation-replies"
+          "automation-replies",
+          "campaign-replies"
         ]
       }
     ]
