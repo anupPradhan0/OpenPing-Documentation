@@ -89,7 +89,8 @@
         "pages": [
           "api",
           "integrate",
-          "sdk-python"
+          "sdk-python",
+          "sdk-typescript"
         ]
       }
     ]
