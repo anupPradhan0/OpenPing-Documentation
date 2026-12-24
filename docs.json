@@ -91,7 +91,8 @@
           "integrate",
           "sdk-python",
           "sdk-typescript",
-          "sdk-go"
+          "sdk-go",
+          "sdk-php"
         ]
       }
     ]
