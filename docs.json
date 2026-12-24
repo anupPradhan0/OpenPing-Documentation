@@ -70,7 +70,8 @@
         "icon": "robot",
         "pages": [
           "automation",
-          "automation-triggers"
+          "automation-triggers",
+          "automation-steps"
         ]
       }
     ]
