@@ -111,7 +111,8 @@
         "group": "Resellers",
         "icon": "layer-group",
         "pages": [
-          "resellers"
+          "resellers",
+          "white-label"
         ]
       }
     ]
