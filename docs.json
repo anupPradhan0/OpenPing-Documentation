@@ -38,6 +38,13 @@
           "sending-limits",
           "retarget"
         ]
+      },
+      {
+        "group": "Contacts and CRM",
+        "icon": "address-book",
+        "pages": [
+          "contacts"
+        ]
       }
     ]
   },
