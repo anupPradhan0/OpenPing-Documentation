@@ -85,13 +85,23 @@ curl "$OPENPING_URL/auth/me" \
 
 ## Pick your language
 
-| Language | You need | Install | Guide |
-| --- | --- | --- | --- |
-| **Python** | Python 3.11 | `pip install openping` | [Python SDK](/sdk-python) |
-| **TypeScript, JavaScript** | Node.js 20 | `npm install @openping/sdk` | [TypeScript SDK](/sdk-typescript) |
-| **Go** | Go 1.23 | `go get github.com/openping-in/OpenPing-SDK/go` | [Go SDK](/sdk-go) |
-| **PHP** | PHP 8.1 | From GitHub | [PHP SDK](/sdk-php) |
-| **Rust** | Current stable | From GitHub | [Rust SDK](/sdk-rust) |
+<CardGroup cols={2}>
+  <Card title="Python" icon="python" href="/sdk-python">
+    Python 3.11 or newer
+  </Card>
+  <Card title="TypeScript, JavaScript" icon="node-js" href="/sdk-typescript">
+    Node.js 20 or newer
+  </Card>
+  <Card title="Go" icon="golang" href="/sdk-go">
+    Go 1.23 or newer
+  </Card>
+  <Card title="PHP" icon="php" href="/sdk-php">
+    PHP 8.1 or newer
+  </Card>
+  <Card title="Rust" icon="rust" href="/sdk-rust">
+    Current stable Rust
+  </Card>
+</CardGroup>
 
 All five have the same methods and the same version, 0.1.1. PHP and Rust install from [GitHub](https://github.com/openping-in/OpenPing-SDK) for now.
 
