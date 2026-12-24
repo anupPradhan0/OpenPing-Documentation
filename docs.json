@@ -43,7 +43,8 @@
         "group": "Contacts and CRM",
         "icon": "address-book",
         "pages": [
-          "contacts"
+          "contacts",
+          "import-contacts"
         ]
       }
     ]

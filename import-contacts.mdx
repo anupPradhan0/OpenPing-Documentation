@@ -1,0 +1,94 @@
+---
+title: "Import contacts from Excel or CSV"
+sidebarTitle: "Import contacts"
+description: "Bring a whole list into OpenPing in one go."
+---
+
+<Info>
+  **In short**
+
+  - Use an Excel or CSV file with **one person in each row**.
+  - You need two columns: **name** and **phone**. Everything else is optional.
+  - No country code? Fine. A 10-digit number gets **+91** (India) by itself.
+</Info>
+
+## Get your file ready
+
+<Steps>
+  <Step title="Download the example">
+    Open **Campaigns** and click **Sample Excel**, then **Download sample**.
+
+    <Frame caption="The example file">
+      <img src="/images/sample-file.webp" alt="The example file" />
+    </Frame>
+
+    1. **Sample Excel**: Click it to open this box.
+    2. **Download sample**: Saves the file to your computer.
+  </Step>
+  <Step title="Put your people in it">
+    Your file must look like this:
+
+    | name | country\_code | phone | coupon |
+    | --- | --- | --- | --- |
+    | **Priya** | 91 | 1234000001 | SAVE10 |
+    | **Rahul** |  | 1234000002 | SAVE20 |
+
+    The first row holds the names of the columns. Do not delete it.
+  </Step>
+  <Step title="Save it as .xlsx or .csv">
+    Old .xls files do not work. In Excel, choose **Save as** and pick .xlsx.
+  </Step>
+</Steps>
+
+<Tip>
+  For people outside India, put the country code in its own column, or write the full number, such as +44 and then the number.
+</Tip>
+
+## Import it
+
+<Steps>
+  <Step title="Open your contacts">
+    Click the people icon in the menu.
+  </Step>
+  <Step title="Click Import CSV">
+    It takes Excel files too.
+
+    <Frame caption="The Import CSV button">
+      <img src="/images/import-click.webp" alt="The Import CSV button" />
+    </Frame>
+  </Step>
+  <Step title="Choose your file">
+    <Frame caption="The Choose File button">
+      <img src="/images/import-file.webp" alt="The Choose File button" />
+    </Frame>
+  </Step>
+  <Step title="Match the columns">
+    Tell OpenPing which column is the **Name** and which is the **Phone number**. Then start the import.
+  </Step>
+  <Step title="Wait for Done">
+    You can leave the page. Big files take some minutes.
+
+    <Frame caption="Recent imports shows when the file is ready">
+      <img src="/images/import-done.webp" alt="Recent imports shows when the file is ready" />
+    </Frame>
+  </Step>
+</Steps>
+
+<Check>
+  **It worked if** the people are in your list. Import the same file again and nobody appears twice.
+</Check>
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| **The file is refused** | Save it as .xlsx (up to 20 MB) or .csv (up to 500 MB). |
+| **Wrong country code** | Add a country\_code column and import again. |
+| **The phone column shows 9.1E+11** | Excel changed the number. Format the column as text, then type the numbers again. |
+| **The file says Expired** | Old files are removed after 7 days, or when their campaign ends. The people stay in your contacts. |
+
+## Import your own columns
+
+<Badge color="orange">Enterprise Edition only</Badge>
+
+You can keep extra columns, such as plan or birthday, on each person. For each column, choose a [contact field](/contact-fields) or make a new one. For a date, also choose how it is written, so 03/04 becomes the right day.
