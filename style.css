@@ -1,2 +1,8 @@
 /* Tall form pictures would fill the whole screen. A click still opens them large. */
 .frame img { max-height: 620px; width: auto; }
+
+/* Line up the "In short" list with its title. */
+.callout ul { margin-block: 0.25rem 0; padding-inline-start: 0; margin-inline-start: -0.6rem; }
+
+/* Keep method and field names in one piece on phones; wide tables scroll. */
+td:first-child code { white-space: nowrap; }
