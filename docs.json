@@ -57,6 +57,13 @@
           "templates",
           "create-a-template"
         ]
+      },
+      {
+        "group": "Inbox",
+        "icon": "inbox",
+        "pages": [
+          "inbox"
+        ]
       }
     ]
   },
