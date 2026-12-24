@@ -1,0 +1,361 @@
+---
+title: "Python SDK"
+sidebarTitle: "Python"
+description: "Install it, send a message, run a campaign and answer chats from Python."
+---
+
+<Info>
+  **In short**
+
+  - Install the SDK with `pip install openping`.
+  - Save two values: your OpenPing address and your token.
+  - The code parts below go in one file, one after the other.
+</Info>
+
+## Install
+
+You need: Python 3.11 or newer.
+
+```bash
+pip install openping
+```
+
+The package is on [PyPI](https://pypi.org/project/openping/). To get a newer version later:
+
+```bash
+pip install --upgrade openping
+```
+
+<Tip>
+  While the version starts with 0, a change in the second number can change how a method works. Read the [list of changes](https://github.com/openping-in/OpenPing-SDK/releases) before you update.
+</Tip>
+
+## Save your address and token
+
+Put them in a file called `.env`. [Make a token](/api#make-a-token) first.
+
+```bash .env
+OPENPING_URL=https://app.openping.in/api
+OPENPING_TOKEN=op_pat_your_token
+```
+
+Use [your own address](/api#your-address). Add `.env` to `.gitignore`. You do not need any key from Meta.
+
+## Connect
+
+Put this in `openping_demo.py`.
+
+```python
+import os
+import openping
+
+config = openping.Configuration(
+    host=os.environ["OPENPING_URL"],
+    access_token=os.environ["OPENPING_TOKEN"],
+)
+client = openping.ApiClient(config)
+
+contacts = openping.ContactsApi(client)
+broadcasts = openping.BroadcastsApi(client)
+inbox = openping.InboxApi(client)
+
+print("Signed in as", openping.AuthApi(client).me()["email"])
+print("Contacts:", contacts.list_contacts(limit=10)["total"])
+```
+
+Run it:
+
+```bash
+set -a; . ./.env; set +a
+python openping_demo.py
+```
+
+<Check>
+  **It worked if** you see how many contacts you have.
+</Check>
+
+## Send one message
+
+For example, when an order ships. You need an [approved template](/create-a-template). Here it is `order_shipped`, with this text: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+```python
+def find_template(name):
+    for template in broadcasts.list_sendable_templates()["templates"]:
+        if template["name"] == name and template["sendable"]:
+            return template
+    raise LookupError(f"No approved template called {name}")
+
+
+def send_message(name, country_code, number, template_name, values):
+    # If the number is already a contact, you get that contact back.
+    contact = contacts.create_contact({
+        "name": name,
+        "phone": {"country_code": country_code, "number": number},
+    })["contact"]
+    chat = inbox.start_conversation({"contact_id": contact["id"]})
+    sent = inbox.send(chat["id"], {
+        "type": "template",
+        "template_id": find_template(template_name)["id"],
+        "variables": {"body": values},
+    })
+    return chat["id"], sent["message_id"]
+
+
+chat_id, message_id = send_message(
+    "Priya", "91", "1234000001", "order_shipped", {"1": "Priya", "2": "1042"}
+)
+```
+
+<Warning>
+  This sends a real WhatsApp message. Try it with your own number. Do not repeat it after a timeout before you check the chat: the person can get it twice.
+</Warning>
+
+## Check if it arrived
+
+OpenPing sends in the background, so ask again after some seconds.
+
+```python
+def message_state(chat_id, message_id):
+    for message in inbox.messages(chat_id)["messages"]:
+        if message["id"] == message_id:
+            return message["state"]
+
+
+print(message_state(chat_id, message_id))  # QUEUED, then SENT, DELIVERED, READ
+```
+
+See [all the states](/api-reference#message-states).
+
+## Send a campaign
+
+One template to many contacts. `contact.name` puts in each person’s own name.
+
+```python
+def start_campaign(name, template_name, contact_ids, values, key):
+    result = broadcasts.create_broadcast(
+        {
+            "name": name,
+            "template_id": find_template(template_name)["id"],
+            "contact_ids": contact_ids,
+            "variables": {"body": values},
+        },
+        _headers={"Idempotency-Key": key},
+    )
+    return result["broadcast"]["id"]
+
+
+people = [c["id"] for c in contacts.list_contacts(limit=100)["contacts"]]
+campaign_id = start_campaign(
+    "Diwali offer", "order_shipped", people,
+    {"1": "contact.name", "2": "1042"}, key="diwali-2026",
+)
+
+report = broadcasts.broadcast_report(campaign_id)
+print(report["total"], report["delivered_total"], report["read_total"])
+```
+
+<Tip>
+  The `Idempotency-Key` stops a double send. If you repeat the call with the same key, you get the first campaign back. Use a new key for each new campaign. Here it goes in with `_headers`.
+</Tip>
+
+## Read and answer chats
+
+Run this every minute or so. OpenPing cannot call your server yet, so your code has to ask.
+
+```python
+def answer_new_chats():
+    for chat in inbox.conversations(unread=True)["conversations"]:
+        thread = inbox.messages(chat["id"])
+        new = [m for m in thread["messages"]
+               if m["direction"] == "IN" and m["seq"] > chat["read_seq"]]
+        for message in new:
+            print(chat["phone"], message["content"].get("text"))
+        if new and chat["can_reply"]:
+            inbox.send(chat["id"], {"type": "text", "text": "Thanks! We will call you soon."})
+        inbox.read(chat["id"], {"through_seq": thread["through_seq"]})
+
+
+answer_new_chats()
+```
+
+`can_reply` is true for 24 hours after the person’s last message. After that, send a template.
+
+## Send a picture or file
+
+First upload the file, then send it. This works only while `can_reply` is true.
+
+```python
+def send_file(chat_id, kind, path, caption=""):
+    asset = inbox.upload(kind, path)
+    inbox.send(chat_id, {"type": kind, "asset_id": asset["id"], "text": caption})
+
+
+send_file(chat_id, "image", "receipt.png", "Your receipt")
+```
+
+The kind is `image`, `video`, `audio`, `document` or `sticker`. Audio and stickers have no caption. See [the types and sizes](/api-fields#files).
+
+## Save files people send you
+
+A message with a file has `media`. When its state is `READY`, you can get the file.
+
+```python
+from pathlib import Path
+
+
+def save_files(chat_id, folder="."):
+    for message in inbox.messages(chat_id)["messages"]:
+        media = message["media"]
+        if media and media["state"] == "READY":
+            Path(folder, media["id"]).write_bytes(inbox.download(media["id"]))
+
+
+save_files(chat_id)
+```
+
+<Warning>
+  `media` also has a `filename`. The other person chose it, so do not use it as a path on your server. The code here uses the id.
+</Warning>
+
+## Import a contact file
+
+Use a `.csv` or `.xlsx` file with a `name` and a `phone` column. OpenPing reads it in the background, so wait until it is done.
+
+```python
+import time
+
+
+def import_contacts(path):
+    upload = contacts.create_upload(os.path.basename(path), path)["upload"]
+    while upload["status"] == "IMPORTING":
+        time.sleep(1)
+        upload = contacts.get_upload(upload["id"])["upload"]
+    if upload["status"] != "DONE":
+        raise RuntimeError(f"The import ended as {upload['status']}")
+    return upload
+
+
+people_file = import_contacts("people.csv")
+print(people_file["contacts"], "contacts")
+```
+
+Other column names? See [Import a big list](/integrate#import-a-big-list).
+
+## Plan, pause or stop a campaign
+
+This one goes to the people from the file, one day from now. A column such as `city` works in a template too: write `contact.city`.
+
+```python
+from datetime import datetime, timedelta, timezone
+
+planned = broadcasts.create_broadcast(
+    {
+        "name": "New year offer",
+        "template_id": find_template("order_shipped")["id"],
+        "upload_id": people_file["id"],
+        "variables": {"body": {"1": "contact.name", "2": "1042"}},
+        "scheduled_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+    },
+    _headers={"Idempotency-Key": "new-year-2027"},
+)["broadcast"]
+
+broadcasts.pause_broadcast(planned["id"])
+broadcasts.cancel_broadcast(planned["id"])
+```
+
+`pause_broadcast` stops it for now, and `retry_broadcast` continues it. `cancel_broadcast` stops it for good.
+
+<Warning>
+  If you pause a planned campaign and then continue it, it starts right away. It does not wait for its time.
+</Warning>
+
+## Save a report as a file
+
+The CSV has one line for each person, with the result and the reason if it failed.
+
+```python
+Path("report.csv").write_text(broadcasts.export_broadcast(campaign_id))
+```
+
+## Make a template
+
+Meta must approve it before you can send it. That can take some minutes or a day.
+
+```python
+templates = openping.TemplatesApi(client)
+made = templates.create_template(openping.TemplateCreate.from_dict({
+    "name": "order_ready",
+    "category": "UTILITY",
+    "language": "en_US",
+    "body": {"text": "Hi {{1}}, your order {{2}} is ready.", "examples": ["Priya", "1042"]},
+    "buttons": [{
+        "type": "URL",
+        "text": "See order",
+        "url": "https://example.com/orders/{{1}}",
+        "example": "https://example.com/orders/1042",
+    }],
+}))["template"]
+print(made["status"])  # PENDING until Meta decides
+```
+
+<Tip>
+  For a template with buttons, use `TemplateCreate.from_dict` as here. If you give a plain `dict`, version 0.1.1 loses the buttons.
+</Tip>
+
+Give one example for each blank. Read the state again later with `list_templates`. If Meta says no, the reason is in `rejected_reason`. See [all the fields](/api-fields#templates).
+
+## Stop messages to a person
+
+Use this when someone turns off messages in your app. Campaigns then skip them, and `send` gives the error 409.
+
+```python
+def find_contact(number):
+    found = contacts.list_contacts(q=number)["contacts"]
+    return found[0] if found else None
+
+
+person = find_contact("1234000001")
+contacts.opt_out_contact(person["id"])  # no more messages
+contacts.opt_in_contact(person["id"])   # allowed again
+```
+
+If they answer STOP in WhatsApp, OpenPing does this by itself. See [Opt-outs](/opt-outs).
+
+## Get all your contacts
+
+A list gives at most 200 rows at a time. Ask again until you have them all.
+
+```python
+def all_contacts():
+    start = 0
+    while True:
+        page = contacts.list_contacts(limit=200, offset=start, order="asc")
+        yield from page["contacts"]
+        start += 200
+        if start >= page["total"]:
+            return
+
+
+print(sum(1 for _ in all_contacts()))
+```
+
+## Handle errors
+
+```python
+try:
+    inbox.send(chat_id, {"type": "text", "text": "Hello"})
+except openping.ApiException as error:
+    print(error.status, error.body)
+```
+
+`openping.ApiException` has `status` and `body`. If a required field is missing, the SDK stops before it calls OpenPing, with a `ValueError`. See [what each number means](/api-reference#errors).
+
+## How names look
+
+| What | In Python |
+| --- | --- |
+| Method | `create_contact` |
+| Field you send | `template_id` |
+| Answer | A Python `dict`: `answer["total"]` |
+
+See [every method](/api-reference), [every field](/api-fields), or the [Python source code](https://github.com/openping-in/OpenPing-SDK/tree/main/python).

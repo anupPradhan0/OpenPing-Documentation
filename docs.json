@@ -88,7 +88,8 @@
         "icon": "code",
         "pages": [
           "api",
-          "integrate"
+          "integrate",
+          "sdk-python"
         ]
       }
     ]
