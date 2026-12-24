@@ -32,7 +32,8 @@
         "group": "Campaigns",
         "icon": "bullhorn",
         "pages": [
-          "what-is-a-campaign"
+          "what-is-a-campaign",
+          "send-a-campaign"
         ]
       }
     ]
