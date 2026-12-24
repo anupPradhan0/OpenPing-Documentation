@@ -92,7 +92,8 @@
           "sdk-python",
           "sdk-typescript",
           "sdk-go",
-          "sdk-php"
+          "sdk-php",
+          "sdk-rust"
         ]
       }
     ]
