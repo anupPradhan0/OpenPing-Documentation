@@ -20,7 +20,8 @@
         "group": "Start here",
         "icon": "bolt",
         "pages": [
-          "index"
+          "index",
+          "first-campaign"
         ]
       }
     ]
