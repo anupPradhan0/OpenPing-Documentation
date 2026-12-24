@@ -24,7 +24,8 @@
           "first-campaign",
           "connect-whatsapp",
           "overview",
-          "editions"
+          "editions",
+          "self-host"
         ]
       }
     ]
