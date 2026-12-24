@@ -46,7 +46,8 @@
           "contacts",
           "import-contacts",
           "opt-outs",
-          "contact-fields"
+          "contact-fields",
+          "pipelines"
         ]
       }
     ]
