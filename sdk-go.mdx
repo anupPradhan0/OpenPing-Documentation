@@ -1,0 +1,576 @@
+---
+title: "Go SDK"
+sidebarTitle: "Go"
+description: "Install it, send a message, run a campaign and answer chats from Go."
+---
+
+<Info>
+  **In short**
+
+  - Install the SDK with `go get github.com/openping-in/OpenPing-SDK/go`.
+  - Save two values: your OpenPing address and your token.
+  - The code parts below go in one file, one after the other.
+</Info>
+
+## Install
+
+You need: Go 1.23 or newer, and a folder with a `go.mod`. To make one, run `go mod init my-app`.
+
+```bash
+go get github.com/openping-in/OpenPing-SDK/go
+```
+
+The package is on [pkg.go.dev](https://pkg.go.dev/github.com/openping-in/OpenPing-SDK/go). To get a newer version later:
+
+```bash
+go get github.com/openping-in/OpenPing-SDK/go@latest
+```
+
+<Tip>
+  While the version starts with 0, a change in the second number can change how a method works. Read the [list of changes](https://github.com/openping-in/OpenPing-SDK/releases) before you update.
+</Tip>
+
+## Save your address and token
+
+Put them in a file called `.env`. [Make a token](/api#make-a-token) first.
+
+```bash .env
+OPENPING_URL=https://app.openping.in/api
+OPENPING_TOKEN=op_pat_your_token
+```
+
+Use [your own address](/api#your-address). Add `.env` to `.gitignore`. You do not need any key from Meta.
+
+## Connect
+
+Put this in `main.go`.
+
+```go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+
+	openping "github.com/openping-in/OpenPing-SDK/go"
+)
+
+var ctx = context.Background()
+
+func connect() *openping.APIClient {
+	config := openping.NewConfiguration()
+	config.Servers = openping.ServerConfigurations{{URL: os.Getenv("OPENPING_URL")}}
+	config.AddDefaultHeader("Authorization", "Bearer "+os.Getenv("OPENPING_TOKEN"))
+	return openping.NewAPIClient(config)
+}
+
+// The SDK gives answers as interface{}. This turns one into your own struct.
+func read[T any](answer interface{}, _ *http.Response, err error) (T, error) {
+	var out T
+	if err != nil {
+		return out, err
+	}
+	raw, err := json.Marshal(answer)
+	if err != nil {
+		return out, err
+	}
+	return out, json.Unmarshal(raw, &out)
+}
+
+type Row struct {
+	ID string `json:"id"`
+}
+
+func main() {
+	client := connect()
+	list, err := read[struct{ Total int }](client.ContactsAPI.ListContacts(ctx).Limit(10).Execute())
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("Contacts:", list.Total)
+}
+```
+
+Run it:
+
+```bash
+set -a; . ./.env; set +a
+go run .
+```
+
+<Check>
+  **It worked if** you see how many contacts you have.
+</Check>
+
+## Send one message
+
+For example, when an order ships. You need an [approved template](/create-a-template). Here it is `order_shipped`, with this text: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+```go
+func findTemplate(client *openping.APIClient, name string) (string, error) {
+	list, err := read[struct {
+		Templates []struct {
+			ID       string
+			Name     string
+			Sendable bool
+		}
+	}](client.BroadcastsAPI.ListSendableTemplates(ctx).Execute())
+	if err != nil {
+		return "", err
+	}
+	for _, t := range list.Templates {
+		if t.Name == name && t.Sendable {
+			return t.ID, nil
+		}
+	}
+	return "", fmt.Errorf("no approved template called %s", name)
+}
+
+func sendMessage(client *openping.APIClient, name, countryCode, number, template string, values map[string]string) (chatID, messageID string, err error) {
+	// If the number is already a contact, you get that contact back.
+	person := openping.NewContactCreate(name, *openping.NewPhoneNumber(countryCode, number))
+	made, err := read[struct{ Contact Row }](client.ContactsAPI.CreateContact(ctx).ContactCreate(*person).Execute())
+	if err != nil {
+		return "", "", err
+	}
+	chat, err := read[Row](client.InboxAPI.StartConversation(ctx).StartBody(*openping.NewStartBody(made.Contact.ID)).Execute())
+	if err != nil {
+		return "", "", err
+	}
+	templateID, err := findTemplate(client, template)
+	if err != nil {
+		return "", "", err
+	}
+	body := openping.NewSendBody()
+	body.SetType("template")
+	body.SetTemplateId(templateID)
+	body.SetVariables(map[string]interface{}{"body": values})
+	sent, err := read[struct {
+		MessageID string `json:"message_id"`
+	}](client.InboxAPI.Send(ctx, chat.ID).SendBody(*body).Execute())
+	return chat.ID, sent.MessageID, err
+}
+```
+
+Call it from `main`:
+
+```go
+chatID, messageID, err := sendMessage(client, "Priya", "91", "1234000001", "order_shipped",
+	map[string]string{"1": "Priya", "2": "1042"})
+```
+
+<Warning>
+  This sends a real WhatsApp message. Try it with your own number. Do not repeat it after a timeout before you check the chat: the person can get it twice.
+</Warning>
+
+## Check if it arrived
+
+OpenPing sends in the background, so ask again after some seconds.
+
+```go
+func messageState(client *openping.APIClient, chatID, messageID string) (string, error) {
+	thread, err := read[struct {
+		Messages []struct{ ID, State string }
+	}](client.InboxAPI.Messages(ctx, chatID).Execute())
+	for _, m := range thread.Messages {
+		if m.ID == messageID {
+			return m.State, err // QUEUED, then SENT, DELIVERED, READ
+		}
+	}
+	return "", err
+}
+```
+
+See [all the states](/api-reference#message-states).
+
+## Send a campaign
+
+One template to many contacts. `contact.name` puts in each person’s own name.
+
+```go
+func startCampaign(name, template string, contactIDs []string, values map[string]string, key string) (string, error) {
+	// A client of its own, so the key goes only with this request.
+	client := connect()
+	client.GetConfig().AddDefaultHeader("Idempotency-Key", key)
+
+	templateID, err := findTemplate(client, template)
+	if err != nil {
+		return "", err
+	}
+	body := openping.NewBroadcastCreate(name, templateID)
+	for i := range contactIDs {
+		body.ContactIds = append(body.ContactIds, &contactIDs[i])
+	}
+	body.SetVariables(map[string]interface{}{"body": values})
+	made, err := read[struct{ Broadcast Row }](client.BroadcastsAPI.CreateBroadcast(ctx).BroadcastCreate(*body).Execute())
+	return made.Broadcast.ID, err
+}
+
+type Report struct {
+	Total     int
+	Delivered int `json:"delivered_total"`
+	Read      int `json:"read_total"`
+}
+
+func report(client *openping.APIClient, campaignID string) (Report, error) {
+	return read[Report](client.BroadcastsAPI.BroadcastReport(ctx, campaignID).Execute())
+}
+```
+
+Call it from `main`:
+
+```go
+id, err := startCampaign("Diwali offer", "order_shipped", contactIDs,
+	map[string]string{"1": "contact.name", "2": "1042"}, "diwali-2026")
+```
+
+<Tip>
+  The `Idempotency-Key` stops a double send. If you repeat the call with the same key, you get the first campaign back. Use a new key for each new campaign. Here it goes in with a client of its own.
+</Tip>
+
+## Read and answer chats
+
+Run this every minute or so. OpenPing cannot call your server yet, so your code has to ask.
+
+```go
+func answerNewChats(client *openping.APIClient) error {
+	list, err := read[struct {
+		Conversations []struct {
+			ID, Phone string
+			ReadSeq   int  `json:"read_seq"`
+			CanReply  bool `json:"can_reply"`
+		}
+	}](client.InboxAPI.Conversations(ctx).Unread(true).Execute())
+	if err != nil {
+		return err
+	}
+	for _, chat := range list.Conversations {
+		thread, err := read[struct {
+			ThroughSeq int32 `json:"through_seq"`
+			Messages   []struct {
+				Seq       int
+				Direction string
+				Content   struct{ Text string }
+			}
+		}](client.InboxAPI.Messages(ctx, chat.ID).Execute())
+		if err != nil {
+			return err
+		}
+		fresh := false
+		for _, m := range thread.Messages {
+			if m.Direction == "IN" && m.Seq > chat.ReadSeq {
+				fresh = true
+				fmt.Println(chat.Phone, m.Content.Text)
+			}
+		}
+		if fresh && chat.CanReply {
+			reply := openping.NewSendBody()
+			reply.SetText("Thanks! We will call you soon.")
+			if _, _, err := client.InboxAPI.Send(ctx, chat.ID).SendBody(*reply).Execute(); err != nil {
+				return err
+			}
+		}
+		seen := openping.NewReadBody(thread.ThroughSeq)
+		if _, _, err := client.InboxAPI.Read(ctx, chat.ID).ReadBody(*seen).Execute(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+```
+
+`can_reply` is true for 24 hours after the person’s last message. After that, send a template.
+
+## Send a picture or file
+
+First upload the file, then send it. This works only while `CanReply` is true.
+
+```go
+func sendFile(client *openping.APIClient, chatID, kind, path, caption string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	asset, err := read[Row](client.InboxAPI.Upload(ctx).Kind(kind).File(file).Execute())
+	if err != nil {
+		return err
+	}
+	body := openping.NewSendBody()
+	body.SetType(kind)
+	body.SetAssetId(asset.ID)
+	body.SetText(caption)
+	_, _, err = client.InboxAPI.Send(ctx, chatID).SendBody(*body).Execute()
+	return err
+}
+```
+
+Call it from `main`:
+
+```go
+err = sendFile(client, chatID, "image", "receipt.png", "Your receipt")
+```
+
+The kind is `image`, `video`, `audio`, `document` or `sticker`. Audio and stickers have no caption. See [the types and sizes](/api-fields#files).
+
+## Save files people send you
+
+A message with a file has `media`. When its state is `READY`, you can get the file.
+
+Add `"io"` to the imports at the top of `main.go`.
+
+```go
+func saveFiles(client *openping.APIClient, chatID string) error {
+	thread, err := read[struct {
+		Messages []struct {
+			Media *struct{ ID, State string }
+		}
+	}](client.InboxAPI.Messages(ctx, chatID).Execute())
+	if err != nil {
+		return err
+	}
+	for _, m := range thread.Messages {
+		if m.Media == nil || m.Media.State != "READY" {
+			continue
+		}
+		// The SDK saves the file in the temp folder. Copy it, then remove it there.
+		temp, _, err := client.InboxAPI.Download(ctx, m.Media.ID).Execute()
+		if err != nil {
+			return err
+		}
+		data, err := io.ReadAll(temp)
+		temp.Close()
+		os.Remove(temp.Name())
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(m.Media.ID, data, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+```
+
+Call it from `main`:
+
+```go
+err = saveFiles(client, chatID)
+```
+
+<Warning>
+  `media` also has a `filename`. The other person chose it, so do not use it as a path on your server. The code here uses the id.
+</Warning>
+
+## Import a contact file
+
+Use a `.csv` or `.xlsx` file with a `name` and a `phone` column. OpenPing reads it in the background, so wait until it is done.
+
+Add `"path/filepath"` and `"time"` to the imports at the top of `main.go`.
+
+```go
+type Upload struct {
+	ID       string
+	Status   string
+	Contacts int
+}
+
+func importContacts(client *openping.APIClient, path string) (Upload, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return Upload{}, err
+	}
+	defer file.Close()
+	answer, err := read[struct{ Upload Upload }](client.ContactsAPI.CreateUpload(ctx).FileName(filepath.Base(path)).Body(file).Execute())
+	for err == nil && answer.Upload.Status == "IMPORTING" {
+		time.Sleep(time.Second)
+		answer, err = read[struct{ Upload Upload }](client.ContactsAPI.GetUpload(ctx, answer.Upload.ID).Execute())
+	}
+	if err == nil && answer.Upload.Status != "DONE" {
+		err = fmt.Errorf("the import ended as %s", answer.Upload.Status)
+	}
+	return answer.Upload, err
+}
+```
+
+Call it from `main`:
+
+```go
+people, err := importContacts(client, "people.csv")
+```
+
+Other column names? See [Import a big list](/integrate#import-a-big-list).
+
+## Plan, pause or stop a campaign
+
+This one goes to the people from the file, one day from now. A column such as `city` works in a template too: write `contact.city`.
+
+```go
+func planCampaign(template, uploadID string, at time.Time, key string) (string, error) {
+	client := connect()
+	client.GetConfig().AddDefaultHeader("Idempotency-Key", key)
+
+	templateID, err := findTemplate(client, template)
+	if err != nil {
+		return "", err
+	}
+	body := openping.NewBroadcastCreate("New year offer", templateID)
+	body.SetUploadId(uploadID)
+	body.SetVariables(map[string]interface{}{"body": map[string]string{"1": "contact.name", "2": "1042"}})
+	body.SetScheduledAt(at)
+	made, err := read[struct{ Broadcast Row }](client.BroadcastsAPI.CreateBroadcast(ctx).BroadcastCreate(*body).Execute())
+	return made.Broadcast.ID, err
+}
+
+func stopCampaign(client *openping.APIClient, campaignID string) error {
+	if _, _, err := client.BroadcastsAPI.PauseBroadcast(ctx, campaignID).Execute(); err != nil {
+		return err
+	}
+	_, _, err := client.BroadcastsAPI.CancelBroadcast(ctx, campaignID).Execute()
+	return err
+}
+```
+
+Call it from `main`:
+
+```go
+plannedID, err := planCampaign("order_shipped", people.ID, time.Now().Add(24*time.Hour), "new-year-2027")
+```
+
+`PauseBroadcast` stops it for now, and `RetryBroadcast` continues it. `CancelBroadcast` stops it for good.
+
+<Warning>
+  If you pause a planned campaign and then continue it, it starts right away. It does not wait for its time.
+</Warning>
+
+## Save a report as a file
+
+The CSV has one line for each person, with the result and the reason if it failed.
+
+```go
+func saveReport(client *openping.APIClient, campaignID string) error {
+	csv, _, err := client.BroadcastsAPI.ExportBroadcast(ctx, campaignID).Execute()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile("report.csv", []byte(csv), 0o600)
+}
+```
+
+Call it from `main`:
+
+```go
+err = saveReport(client, id)
+```
+
+## Make a template
+
+Meta must approve it before you can send it. That can take some minutes or a day.
+
+```go
+func makeTemplate(client *openping.APIClient) (string, error) {
+	text := openping.NewBodyComponent("Hi {{1}}, your order {{2}} is ready.")
+	text.SetExamples([]string{"Priya", "1042"})
+	button := openping.NewUrlButton("See order", "https://example.com/orders/{{1}}")
+	button.SetExample("https://example.com/orders/1042")
+
+	body := openping.NewTemplateCreate("order_ready", "UTILITY")
+	body.SetBody(*text)
+	body.SetButtons([]openping.ButtonsInner{openping.UrlButtonAsButtonsInner(button)})
+	made, err := read[struct {
+		Template struct{ Status string }
+	}](client.TemplatesAPI.CreateTemplate(ctx).TemplateCreate(*body).Execute())
+	return made.Template.Status, err // PENDING until Meta decides
+}
+```
+
+Call it from `main`:
+
+```go
+status, err := makeTemplate(client)
+```
+
+Give one example for each blank. Read the state again later with `ListTemplates`. If Meta says no, the reason is in `rejected_reason`. See [all the fields](/api-fields#templates).
+
+## Stop messages to a person
+
+Use this when someone turns off messages in your app. Campaigns then skip them, and `Send` gives the error 409.
+
+```go
+func stopMessages(client *openping.APIClient, number string) error {
+	found, err := read[struct{ Contacts []Row }](client.ContactsAPI.ListContacts(ctx).Q(number).Execute())
+	if err != nil || len(found.Contacts) == 0 {
+		return err
+	}
+	_, _, err = client.ContactsAPI.OptOutContact(ctx, found.Contacts[0].ID).Execute()
+	return err // OptInContact allows messages again
+}
+```
+
+Call it from `main`:
+
+```go
+err = stopMessages(client, "1234000001")
+```
+
+If they answer STOP in WhatsApp, OpenPing does this by itself. See [Opt-outs](/opt-outs).
+
+## Get all your contacts
+
+A list gives at most 200 rows at a time. Ask again until you have them all.
+
+```go
+func allContacts(client *openping.APIClient) ([]Row, error) {
+	var all []Row
+	for {
+		page, err := read[struct {
+			Contacts []Row
+			Total    int
+		}](client.ContactsAPI.ListContacts(ctx).Limit(200).Offset(int32(len(all))).Order("asc").Execute())
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, page.Contacts...)
+		if len(page.Contacts) == 0 || len(all) >= page.Total {
+			return all, nil
+		}
+	}
+}
+```
+
+Call it from `main`:
+
+```go
+everyone, err := allContacts(client)
+```
+
+## Handle errors
+
+Add `"errors"` to the imports at the top of `main.go`.
+
+```go
+func explain(err error) {
+	var refused *openping.GenericOpenAPIError
+	if errors.As(err, &refused) {
+		fmt.Println(refused.Error(), string(refused.Body()))
+		return
+	}
+	fmt.Println("Could not reach OpenPing:", err)
+}
+```
+
+`GenericOpenAPIError` has the status in `Error()` and OpenPing’s answer in `Body()`. See [what each number means](/api-reference#errors).
+
+## How names look
+
+| What | In Go |
+| --- | --- |
+| Method | `CreateContact` |
+| Field you send | `SetTemplateId` |
+| Answer | `interface{}`. The `read` helper above turns it into your struct |
+
+See [every method](/api-reference), [every field](/api-fields), or the [Go source code](https://github.com/openping-in/OpenPing-SDK/tree/main/go).

@@ -1,0 +1,358 @@
+---
+title: "TypeScript and JavaScript SDK"
+sidebarTitle: "TypeScript"
+description: "Install it, send a message, run a campaign and answer chats from Node.js."
+---
+
+<Info>
+  **In short**
+
+  - Install the SDK with `npm install @openping/sdk`.
+  - Save two values: your OpenPing address and your token.
+  - The code parts below go in one file, one after the other.
+</Info>
+
+## Install
+
+You need: Node.js 20 or newer. To run the `.ts` file below without a build step, use 22.18 or newer, in a project with `"type": "module"` in `package.json`. Plain JavaScript works too: leave out the types.
+
+```bash
+npm install @openping/sdk
+```
+
+Use it only in code that runs on your server, such as an Express or Next.js route. In the browser, everyone could read your token.
+
+The package is on [npm](https://www.npmjs.com/package/@openping/sdk). To get a newer version later:
+
+```bash
+npm install @openping/sdk@latest
+```
+
+<Tip>
+  While the version starts with 0, a change in the second number can change how a method works. Read the [list of changes](https://github.com/openping-in/OpenPing-SDK/releases) before you update.
+</Tip>
+
+## Save your address and token
+
+Put them in a file called `.env`. [Make a token](/api#make-a-token) first.
+
+```bash .env
+OPENPING_URL=https://app.openping.in/api
+OPENPING_TOKEN=op_pat_your_token
+```
+
+Use [your own address](/api#your-address). Add `.env` to `.gitignore`. You do not need any key from Meta.
+
+## Connect
+
+Put this in `openping.ts`.
+
+```typescript
+import { AuthApi, BroadcastsApi, Configuration, ContactsApi, InboxApi, ResponseError } from "@openping/sdk"
+
+const config = new Configuration({
+  basePath: process.env.OPENPING_URL,
+  accessToken: process.env.OPENPING_TOKEN,
+})
+
+const contacts = new ContactsApi(config)
+const broadcasts = new BroadcastsApi(config)
+const inbox = new InboxApi(config)
+
+const me = await new AuthApi(config).me()
+const list = await contacts.listContacts({ limit: 10 })
+console.log("Signed in as", me.email)
+console.log("Contacts:", list.total)
+```
+
+Run it:
+
+```bash
+node --env-file=.env openping.ts
+```
+
+<Check>
+  **It worked if** you see how many contacts you have.
+</Check>
+
+## Send one message
+
+For example, when an order ships. You need an [approved template](/create-a-template). Here it is `order_shipped`, with this text: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+```typescript
+async function findTemplate(name: string) {
+  const { templates } = await broadcasts.listSendableTemplates()
+  const found = templates.find((t: any) => t.name === name && t.sendable)
+  if (!found) throw new Error(`No approved template called ${name}`)
+  return found
+}
+
+async function sendMessage(name: string, countryCode: string, number: string, template: string, values: object) {
+  // If the number is already a contact, you get that contact back.
+  const { contact } = await contacts.createContact({
+    contactCreate: { name, phone: { countryCode, number } },
+  })
+  const chat = await inbox.startConversation({ startBody: { contactId: contact.id } })
+  const { id: templateId } = await findTemplate(template)
+  const sent = await inbox.send({
+    cid: chat.id,
+    sendBody: { type: "template", templateId, variables: { body: values } },
+  })
+  return { chatId: chat.id, messageId: sent.message_id }
+}
+
+const { chatId, messageId } = await sendMessage("Priya", "91", "1234000001", "order_shipped", { 1: "Priya", 2: "1042" })
+```
+
+<Warning>
+  This sends a real WhatsApp message. Try it with your own number. Do not repeat it after a timeout before you check the chat: the person can get it twice.
+</Warning>
+
+## Check if it arrived
+
+OpenPing sends in the background, so ask again after some seconds.
+
+```typescript
+async function messageState(chatId: string, messageId: string) {
+  const { messages } = await inbox.messages({ cid: chatId })
+  return messages.find((m: any) => m.id === messageId)?.state
+}
+
+console.log(await messageState(chatId, messageId)) // QUEUED, then SENT, DELIVERED, READ
+```
+
+See [all the states](/api-reference#message-states).
+
+## Send a campaign
+
+One template to many contacts. `contact.name` puts in each person’s own name.
+
+```typescript
+async function startCampaign(name: string, template: string, contactIds: string[], values: object, key: string) {
+  const { id: templateId } = await findTemplate(template)
+  const { broadcast } = await broadcasts.createBroadcast(
+    { broadcastCreate: { name, templateId, contactIds, variables: { body: values } } },
+    async ({ init }) => ({ headers: { ...init.headers, "Idempotency-Key": key } }),
+  )
+  return broadcast.id
+}
+
+const everyone = await contacts.listContacts({ limit: 100 })
+const people = everyone.contacts.map((c: any) => c.id)
+const campaignId = await startCampaign("Diwali offer", "order_shipped", people, { 1: "contact.name", 2: "1042" }, "diwali-2026")
+
+const report = await broadcasts.broadcastReport({ broadcastId: campaignId })
+console.log(report.total, report.delivered_total, report.read_total)
+```
+
+<Tip>
+  The `Idempotency-Key` stops a double send. If you repeat the call with the same key, you get the first campaign back. Use a new key for each new campaign. Here it goes in with the second argument.
+</Tip>
+
+## Read and answer chats
+
+Run this every minute or so. OpenPing cannot call your server yet, so your code has to ask.
+
+```typescript
+async function answerNewChats() {
+  const { conversations } = await inbox.conversations({ unread: true })
+  for (const chat of conversations) {
+    const thread = await inbox.messages({ cid: chat.id })
+    const fresh = thread.messages.filter((m: any) => m.direction === "IN" && m.seq > chat.read_seq)
+    for (const message of fresh) console.log(chat.phone, message.content.text)
+    if (fresh.length && chat.can_reply) {
+      await inbox.send({ cid: chat.id, sendBody: { type: "text", text: "Thanks! We will call you soon." } })
+    }
+    await inbox.read({ cid: chat.id, readBody: { throughSeq: thread.through_seq } })
+  }
+}
+
+await answerNewChats()
+```
+
+`can_reply` is true for 24 hours after the person’s last message. After that, send a template.
+
+## Send a picture or file
+
+First upload the file, then send it. This works only while `can_reply` is true.
+
+```typescript
+import { readFile, writeFile } from "node:fs/promises"
+import { basename } from "node:path"
+
+async function sendFile(chatId: string, kind: "image" | "video" | "audio" | "document", path: string, mime: string, caption = "") {
+  const file = new File([await readFile(path)], basename(path), { type: mime })
+  const asset = await inbox.upload({ kind, file })
+  await inbox.send({ cid: chatId, sendBody: { type: kind, assetId: asset.id, text: caption } })
+}
+
+await sendFile(chatId, "image", "receipt.png", "image/png", "Your receipt")
+```
+
+The kind is `image`, `video`, `audio`, `document` or `sticker`. Audio and stickers have no caption. Give the right type, such as `image/png`. OpenPing checks it. See [the types and sizes](/api-fields#files).
+
+## Save files people send you
+
+A message with a file has `media`. When its state is `READY`, you can get the file.
+
+```typescript
+async function saveFiles(chatId: string) {
+  const { messages } = await inbox.messages({ cid: chatId })
+  for (const { media } of messages) {
+    if (media?.state !== "READY") continue
+    const file = await inbox.download({ assetId: media.id })
+    await writeFile(media.id, Buffer.from(await file.arrayBuffer()))
+  }
+}
+
+await saveFiles(chatId)
+```
+
+<Warning>
+  `media` also has a `filename`. The other person chose it, so do not use it as a path on your server. The code here uses the id.
+</Warning>
+
+## Import a contact file
+
+Use a `.csv` or `.xlsx` file with a `name` and a `phone` column. OpenPing reads it in the background, so wait until it is done.
+
+```typescript
+import { openAsBlob } from "node:fs"
+
+async function importContacts(path: string) {
+  let { upload } = await contacts.createUpload({ fileName: basename(path), body: await openAsBlob(path) })
+  while (upload.status === "IMPORTING") {
+    await new Promise((done) => setTimeout(done, 1000))
+    upload = (await contacts.getUpload({ uploadId: upload.id })).upload
+  }
+  if (upload.status !== "DONE") throw new Error(`The import ended as ${upload.status}`)
+  return upload
+}
+
+const peopleFile = await importContacts("people.csv")
+console.log(peopleFile.contacts, "contacts")
+```
+
+Other column names? See [Import a big list](/integrate#import-a-big-list).
+
+## Plan, pause or stop a campaign
+
+This one goes to the people from the file, one day from now. A column such as `city` works in a template too: write `contact.city`.
+
+```typescript
+const { id: templateId } = await findTemplate("order_shipped")
+const { broadcast: planned } = await broadcasts.createBroadcast(
+  {
+    broadcastCreate: {
+      name: "New year offer",
+      templateId,
+      uploadId: peopleFile.id,
+      variables: { body: { 1: "contact.name", 2: "1042" } },
+      scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    },
+  },
+  async ({ init }) => ({ headers: { ...init.headers, "Idempotency-Key": "new-year-2027" } }),
+)
+
+await broadcasts.pauseBroadcast({ broadcastId: planned.id })
+await broadcasts.cancelBroadcast({ broadcastId: planned.id })
+```
+
+`pauseBroadcast` stops it for now, and `retryBroadcast` continues it. `cancelBroadcast` stops it for good.
+
+<Warning>
+  If you pause a planned campaign and then continue it, it starts right away. It does not wait for its time.
+</Warning>
+
+## Save a report as a file
+
+The CSV has one line for each person, with the result and the reason if it failed.
+
+```typescript
+await writeFile("report.csv", await broadcasts.exportBroadcast({ broadcastId: campaignId }))
+```
+
+## Make a template
+
+Meta must approve it before you can send it. That can take some minutes or a day.
+
+```typescript
+import { TemplatesApi } from "@openping/sdk"
+
+const templates = new TemplatesApi(config)
+const { template: made } = await templates.createTemplate({
+  templateCreate: {
+    name: "order_ready",
+    category: "UTILITY",
+    language: "en_US",
+    body: { text: "Hi {{1}}, your order {{2}} is ready.", examples: ["Priya", "1042"] },
+    buttons: [{
+      type: "URL",
+      text: "See order",
+      url: "https://example.com/orders/{{1}}",
+      example: "https://example.com/orders/1042",
+    }],
+  },
+})
+console.log(made.status) // PENDING until Meta decides
+```
+
+Give one example for each blank. Read the state again later with `listTemplates`. If Meta says no, the reason is in `rejected_reason`. See [all the fields](/api-fields#templates).
+
+## Stop messages to a person
+
+Use this when someone turns off messages in your app. Campaigns then skip them, and `send` gives the error 409.
+
+```typescript
+async function findContact(number: string) {
+  const found = await contacts.listContacts({ q: number })
+  return found.contacts[0]
+}
+
+const person = await findContact("1234000001")
+await contacts.optOutContact({ contactId: person.id }) // no more messages
+await contacts.optInContact({ contactId: person.id }) // allowed again
+```
+
+If they answer STOP in WhatsApp, OpenPing does this by itself. See [Opt-outs](/opt-outs).
+
+## Get all your contacts
+
+A list gives at most 200 rows at a time. Ask again until you have them all.
+
+```typescript
+async function* allContacts() {
+  for (let offset = 0; ; offset += 200) {
+    const page = await contacts.listContacts({ limit: 200, offset, order: "asc" })
+    yield* page.contacts
+    if (offset + 200 >= page.total) return
+  }
+}
+
+let count = 0
+for await (const contact of allContacts()) count++
+console.log(count)
+```
+
+## Handle errors
+
+```typescript
+try {
+  await inbox.send({ cid: chatId, sendBody: { type: "text", text: "Hello" } })
+} catch (error) {
+  if (!(error instanceof ResponseError)) throw error
+  console.log(error.response.status, await error.response.json())
+}
+```
+
+`ResponseError` has the `response`. If OpenPing cannot be reached, you get a `FetchError`. See [what each number means](/api-reference#errors).
+
+## How names look
+
+| What | In TypeScript |
+| --- | --- |
+| Method | `createContact` |
+| Field you send | `templateId` |
+| Answer | A plain object, with the API’s own names: `report.read_total` |
+
+See [every method](/api-reference), [every field](/api-fields), or the [TypeScript source code](https://github.com/openping-in/OpenPing-SDK/tree/main/typescript).

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "OpenPing",
+  "description": "Step-by-step guides for OpenPing, the open-source WhatsApp workspace.",
+  "colors": {
+    "primary": "#C2410C",
+    "light": "#FF7638",
+    "dark": "#C2410C"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://www.openping.in"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start here",
+        "icon": "bolt",
+        "pages": [
+          "index",
+          "first-campaign",
+          "connect-whatsapp",
+          "overview",
+          "editions",
+          "self-host"
+        ]
+      },
+      {
+        "group": "Campaigns",
+        "icon": "bullhorn",
+        "pages": [
+          "what-is-a-campaign",
+          "send-a-campaign",
+          "campaign-report",
+          "sending-limits",
+          "retarget"
+        ]
+      },
+      {
+        "group": "Contacts and CRM",
+        "icon": "address-book",
+        "pages": [
+          "contacts",
+          "import-contacts",
+          "opt-outs",
+          "contact-fields",
+          "pipelines"
+        ]
+      },
+      {
+        "group": "Templates",
+        "icon": "file-lines",
+        "pages": [
+          "templates",
+          "create-a-template"
+        ]
+      },
+      {
+        "group": "Inbox",
+        "icon": "inbox",
+        "pages": [
+          "inbox"
+        ]
+      },
+      {
+        "group": "Automation",
+        "icon": "robot",
+        "pages": [
+          "automation",
+          "automation-triggers",
+          "automation-steps",
+          "automation-replies",
+          "campaign-replies"
+        ]
+      },
+      {
+        "group": "Account",
+        "icon": "gear",
+        "pages": [
+          "settings"
+        ]
+      },
+      {
+        "group": "Developers",
+        "icon": "code",
+        "pages": [
+          "api",
+          "integrate",
+          "sdk-python",
+          "sdk-typescript",
+          "sdk-go",
+          "sdk-php",
+          "sdk-rust",
+          "api-fields",
+          "api-reference"
+        ]
+      },
+      {
+        "group": "Teams and billing",
+        "icon": "users",
+        "pages": [
+          "team",
+          "whatsapp-accounts",
+          "billing"
+        ]
+      },
+      {
+        "group": "Resellers",
+        "icon": "layer-group",
+        "pages": [
+          "resellers",
+          "white-label"
+        ]
+      },
+      {
+        "group": "Help",
+        "icon": "circle-question",
+        "pages": [
+          "fix-a-problem",
+          "words"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Website",
+        "href": "https://www.openping.in"
+      },
+      {
+        "label": "Sign in",
+        "href": "https://app.openping.in/login"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/openping-in/OpenPing"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/openping-in"
+    }
+  }
+}

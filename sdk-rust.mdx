@@ -1,0 +1,445 @@
+---
+title: "Rust SDK"
+sidebarTitle: "Rust"
+description: "Install it, send a message, run a campaign and answer chats from Rust."
+---
+
+<Info>
+  **In short**
+
+  - Install the SDK from GitHub. It is not on crates.io yet.
+  - Save two values: your OpenPing address and your token.
+  - The code parts below go in one file, one after the other.
+</Info>
+
+## Install
+
+You need: A current stable Rust, and OpenSSL’s development files on Linux.
+
+```bash
+cargo add openping --git https://github.com/openping-in/OpenPing-SDK --tag v0.1.1
+cargo add tokio --features macros,rt-multi-thread,time
+cargo add serde_json
+cargo add reqwest@0.13 --no-default-features
+```
+
+## Save your address and token
+
+Put them in a file called `.env`. [Make a token](/api#make-a-token) first.
+
+```bash .env
+OPENPING_URL=https://app.openping.in/api
+OPENPING_TOKEN=op_pat_your_token
+```
+
+Use [your own address](/api#your-address). Add `.env` to `.gitignore`. You do not need any key from Meta.
+
+## Connect
+
+Put this in `src/main.rs`.
+
+```rust
+use std::{collections::HashMap, env, error::Error};
+
+use openping::apis::{self, broadcasts_api, configuration::Configuration, contacts_api, inbox_api};
+use openping::models::{BroadcastCreate, ContactCreate, PhoneNumber, ReadBody, SendBody, StartBody};
+use serde_json::{Value, json};
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+fn connect() -> Result<Configuration> {
+    Ok(Configuration {
+        base_path: env::var("OPENPING_URL")?,
+        bearer_access_token: Some(env::var("OPENPING_TOKEN")?),
+        ..Default::default()
+    })
+}
+
+// Every answer is JSON. This reads one text field from it.
+fn text(value: &Value) -> String {
+    value.as_str().unwrap_or_default().to_owned()
+}
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let config = connect()?;
+    let list = contacts_api::list_contacts(&config, Some(10), None, None, None, None).await?;
+    println!("Contacts: {}", list["total"]);
+    Ok(())
+}
+```
+
+Run it:
+
+```bash
+set -a; . ./.env; set +a
+cargo run
+```
+
+<Check>
+  **It worked if** you see how many contacts you have.
+</Check>
+
+## Send one message
+
+For example, when an order ships. You need an [approved template](/create-a-template). Here it is `order_shipped`, with this text: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+```rust
+async fn find_template(config: &Configuration, name: &str) -> Result<String> {
+    let list = broadcasts_api::list_sendable_templates(config).await?;
+    list["templates"]
+        .as_array()
+        .and_then(|all| all.iter().find(|t| t["name"] == name && t["sendable"] == true))
+        .map(|t| text(&t["id"]))
+        .ok_or_else(|| format!("No approved template called {name}").into())
+}
+
+async fn send_message(config: &Configuration) -> Result<(String, String)> {
+    // If the number is already a contact, you get that contact back.
+    let person = ContactCreate::new("Priya".into(), PhoneNumber::new("91".into(), "1234000001".into()));
+    let made = contacts_api::create_contact(config, person).await?;
+    let chat = inbox_api::start_conversation(config, StartBody::new(text(&made["contact"]["id"]))).await?;
+    let chat_id = text(&chat["id"]);
+
+    let body = SendBody {
+        r#type: Some(openping::models::send_body::Type::Template),
+        template_id: Some(Some(find_template(config, "order_shipped").await?)),
+        variables: Some(HashMap::from([("body".into(), json!({ "1": "Priya", "2": "1042" }))])),
+        ..Default::default()
+    };
+    let sent = inbox_api::send(config, &chat_id, body).await?;
+    Ok((chat_id, text(&sent["message_id"])))
+}
+```
+
+Call it from `main`:
+
+```rust
+let (chat_id, message_id) = send_message(&config).await?;
+```
+
+<Warning>
+  This sends a real WhatsApp message. Try it with your own number. Do not repeat it after a timeout before you check the chat: the person can get it twice.
+</Warning>
+
+## Check if it arrived
+
+OpenPing sends in the background, so ask again after some seconds.
+
+```rust
+async fn message_state(config: &Configuration, chat_id: &str, message_id: &str) -> Result<Option<String>> {
+    let thread = inbox_api::messages(config, chat_id, None, None).await?;
+    // QUEUED, then SENT, DELIVERED, READ
+    Ok(thread["messages"]
+        .as_array()
+        .and_then(|all| all.iter().find(|m| m["id"] == message_id))
+        .map(|m| text(&m["state"])))
+}
+```
+
+See [all the states](/api-reference#message-states).
+
+## Send a campaign
+
+One template to many contacts. `contact.name` puts in each person’s own name.
+
+```rust
+async fn start_campaign(config: &Configuration, people: Vec<String>, key: &str) -> Result<String> {
+    let mut body = BroadcastCreate::new("Diwali offer".into(), find_template(config, "order_shipped").await?);
+    body.contact_ids = Some(people);
+    body.variables = Some(HashMap::from([("body".into(), json!({ "1": "contact.name", "2": "1042" }))]));
+
+    // A client of its own, so the key goes only with this request.
+    let headers = HashMap::from([("Idempotency-Key".to_owned(), key.to_owned())]);
+    let once = Configuration {
+        client: reqwest::Client::builder().default_headers((&headers).try_into()?).build()?,
+        ..config.clone()
+    };
+    let made = broadcasts_api::create_broadcast(&once, body).await?;
+    let id = text(&made["broadcast"]["id"]);
+
+    let report = broadcasts_api::broadcast_report(config, &id).await?;
+    println!("{} {} {}", report["total"], report["delivered_total"], report["read_total"]);
+    Ok(id)
+}
+```
+
+Call it from `main`:
+
+```rust
+let id = start_campaign(&config, people, "diwali-2026").await?;
+```
+
+<Tip>
+  The `Idempotency-Key` stops a double send. If you repeat the call with the same key, you get the first campaign back. Use a new key for each new campaign. Here it goes in with a client of its own.
+</Tip>
+
+## Read and answer chats
+
+Run this every minute or so. OpenPing cannot call your server yet, so your code has to ask.
+
+```rust
+async fn answer_new_chats(config: &Configuration) -> Result<()> {
+    let list = inbox_api::conversations(config, None, Some(true), None, None).await?;
+    for chat in list["conversations"].as_array().into_iter().flatten() {
+        let chat_id = text(&chat["id"]);
+        let thread = inbox_api::messages(config, &chat_id, None, None).await?;
+        let mut fresh = false;
+        for message in thread["messages"].as_array().into_iter().flatten() {
+            if message["direction"] == "IN" && message["seq"].as_i64() > chat["read_seq"].as_i64() {
+                fresh = true;
+                println!("{} {}", text(&chat["phone"]), text(&message["content"]["text"]));
+            }
+        }
+        if fresh && chat["can_reply"] == true {
+            let reply = SendBody { text: Some("Thanks! We will call you soon.".into()), ..Default::default() };
+            inbox_api::send(config, &chat_id, reply).await?;
+        }
+        let through = thread["through_seq"].as_i64().unwrap_or(0) as i32;
+        inbox_api::read(config, &chat_id, ReadBody::new(through)).await?;
+    }
+    Ok(())
+}
+```
+
+`can_reply` is true for 24 hours after the person’s last message. After that, send a template.
+
+## Send a picture or file
+
+First upload the file, then send it. This works only while `can_reply` is true.
+
+```rust
+async fn send_file(config: &Configuration, chat_id: &str, path: &str, caption: &str) -> Result<()> {
+    let asset = inbox_api::upload(config, "image", path.into()).await?;
+    let body = SendBody {
+        r#type: Some(openping::models::send_body::Type::Image),
+        asset_id: Some(Some(text(&asset["id"]))),
+        text: Some(caption.into()),
+        ..Default::default()
+    };
+    inbox_api::send(config, chat_id, body).await?;
+    Ok(())
+}
+```
+
+Call it from `main`:
+
+```rust
+send_file(&config, &chat_id, "receipt.png", "Your receipt").await?;
+```
+
+The kind is `image`, `video`, `audio`, `document` or `sticker`. Audio and stickers have no caption. For a PDF, use the kind `document` in both places. See [the types and sizes](/api-fields#files).
+
+## Save files people send you
+
+A message with a file has `media`. When its state is `READY`, you can get the file.
+
+```rust
+async fn save_files(config: &Configuration, chat_id: &str) -> Result<()> {
+    let thread = inbox_api::messages(config, chat_id, None, None).await?;
+    for message in thread["messages"].as_array().into_iter().flatten() {
+        let media = &message["media"];
+        if media["state"] == "READY" {
+            let id = text(&media["id"]);
+            let file = inbox_api::download(config, &id).await?;
+            std::fs::write(&id, file.bytes().await?)?;
+        }
+    }
+    Ok(())
+}
+```
+
+Call it from `main`:
+
+```rust
+save_files(&config, &chat_id).await?;
+```
+
+<Warning>
+  `media` also has a `filename`. The other person chose it, so do not use it as a path on your server. The code here uses the id.
+</Warning>
+
+## Import a contact file
+
+Use a `.csv` or `.xlsx` file with a `name` and a `phone` column. OpenPing reads it in the background, so wait until it is done.
+
+```rust
+async fn import_contacts(config: &Configuration, path: &str) -> Result<String> {
+    let made = contacts_api::create_upload(config, "people.csv", path.into(), None).await?;
+    let id = text(&made["upload"]["id"]);
+    loop {
+        let upload = &contacts_api::get_upload(config, &id).await?["upload"];
+        match text(&upload["status"]).as_str() {
+            "IMPORTING" => tokio::time::sleep(std::time::Duration::from_secs(1)).await,
+            "DONE" => return Ok(id),
+            other => return Err(format!("The import ended as {other}").into()),
+        }
+    }
+}
+```
+
+Call it from `main`:
+
+```rust
+let people_file = import_contacts(&config, "people.csv").await?;
+```
+
+Other column names? See [Import a big list](/integrate#import-a-big-list).
+
+## Plan, pause or stop a campaign
+
+This one goes to the people from the file, one day from now. A column such as `city` works in a template too: write `contact.city`.
+
+```rust
+async fn plan_campaign(config: &Configuration, upload_id: String, at: &str, key: &str) -> Result<String> {
+    let mut body = BroadcastCreate::new("New year offer".into(), find_template(config, "order_shipped").await?);
+    body.upload_id = Some(Some(upload_id));
+    body.variables = Some(HashMap::from([("body".into(), json!({ "1": "contact.name", "2": "1042" }))]));
+    body.scheduled_at = Some(Some(at.parse()?));
+
+    let headers = HashMap::from([("Idempotency-Key".to_owned(), key.to_owned())]);
+    let once = Configuration {
+        client: reqwest::Client::builder().default_headers((&headers).try_into()?).build()?,
+        ..config.clone()
+    };
+    let made = broadcasts_api::create_broadcast(&once, body).await?;
+    Ok(text(&made["broadcast"]["id"]))
+}
+
+async fn stop_campaign(config: &Configuration, id: &str) -> Result<()> {
+    broadcasts_api::pause_broadcast(config, id).await?;
+    broadcasts_api::cancel_broadcast(config, id).await?;
+    Ok(())
+}
+```
+
+Call it from `main`:
+
+```rust
+let planned = plan_campaign(&config, people_file, "2027-01-01T09:00:00+05:30", "new-year-2027").await?;
+```
+
+`pause_broadcast` stops it for now, and `retry_broadcast` continues it. `cancel_broadcast` stops it for good.
+
+<Warning>
+  If you pause a planned campaign and then continue it, it starts right away. It does not wait for its time.
+</Warning>
+
+## Save a report as a file
+
+The CSV has one line for each person, with the result and the reason if it failed.
+
+```rust
+async fn save_report(config: &Configuration, id: &str) -> Result<()> {
+    std::fs::write("report.csv", broadcasts_api::export_broadcast(config, id).await?)?;
+    Ok(())
+}
+```
+
+Call it from `main`:
+
+```rust
+save_report(&config, &id).await?;
+```
+
+## Make a template
+
+Meta must approve it before you can send it. That can take some minutes or a day.
+
+```rust
+use openping::apis::templates_api;
+use openping::models::{BodyComponent, ButtonsInner, TemplateCreate, UrlButton, template_create::Category};
+
+async fn make_template(config: &Configuration) -> Result<String> {
+    let mut body = BodyComponent::new("Hi {{1}}, your order {{2}} is ready.".into());
+    body.examples = Some(vec!["Priya".into(), "1042".into()]);
+    let mut button = UrlButton::new("See order".into(), "https://example.com/orders/{{1}}".into());
+    button.example = Some(Some("https://example.com/orders/1042".into()));
+
+    let mut template = TemplateCreate::new("order_ready".into(), Category::Utility);
+    template.body = Some(Some(Box::new(body)));
+    template.buttons = Some(vec![ButtonsInner::Url(Box::new(button))]);
+    let made = templates_api::create_template(config, template).await?;
+    Ok(text(&made["template"]["status"])) // PENDING until Meta decides
+}
+```
+
+Call it from `main`:
+
+```rust
+let status = make_template(&config).await?;
+```
+
+Give one example for each blank. Read the state again later with `list_templates`. If Meta says no, the reason is in `rejected_reason`. See [all the fields](/api-fields#templates).
+
+## Stop messages to a person
+
+Use this when someone turns off messages in your app. Campaigns then skip them, and `send` gives the error 409.
+
+```rust
+async fn stop_messages(config: &Configuration, number: &str) -> Result<()> {
+    let found = contacts_api::list_contacts(config, None, None, Some(number), None, None).await?;
+    if let Some(person) = found["contacts"].get(0) {
+        contacts_api::opt_out_contact(config, &text(&person["id"])).await?;
+    }
+    Ok(()) // opt_in_contact allows messages again
+}
+```
+
+Call it from `main`:
+
+```rust
+stop_messages(&config, "1234000001").await?;
+```
+
+If they answer STOP in WhatsApp, OpenPing does this by itself. See [Opt-outs](/opt-outs).
+
+## Get all your contacts
+
+A list gives at most 200 rows at a time. Ask again until you have them all.
+
+```rust
+async fn all_contacts(config: &Configuration) -> Result<Vec<Value>> {
+    let mut all = Vec::new();
+    loop {
+        let page = contacts_api::list_contacts(config, Some(200), Some(all.len() as i32), None, None, Some("asc")).await?;
+        let rows = page["contacts"].as_array().cloned().unwrap_or_default();
+        let done = rows.is_empty();
+        all.extend(rows);
+        if done || all.len() as i64 >= page["total"].as_i64().unwrap_or(0) {
+            return Ok(all);
+        }
+    }
+}
+```
+
+Call it from `main`:
+
+```rust
+let everyone = all_contacts(&config).await?;
+```
+
+## Handle errors
+
+```rust
+async fn say_hello(config: &Configuration, chat_id: &str) {
+    let hello = SendBody { text: Some("Hello".into()), ..Default::default() };
+    match inbox_api::send(config, chat_id, hello).await {
+        Ok(sent) => println!("Queued: {}", sent["message_id"]),
+        Err(apis::Error::ResponseError(refused)) => println!("{} {}", refused.status, refused.content),
+        Err(error) => println!("Could not reach OpenPing: {error}"),
+    }
+}
+```
+
+`Error::ResponseError` has `status` and `content`. See [what each number means](/api-reference#errors).
+
+## How names look
+
+| What | In Rust |
+| --- | --- |
+| Method | `create_contact` |
+| Field you send | `template_id` |
+| Answer | A `serde_json::Value`: `answer["total"]` |
+
+See [every method](/api-reference), [every field](/api-fields), or the [Rust source code](https://github.com/openping-in/OpenPing-SDK/tree/main/rust).

@@ -1,0 +1,80 @@
+---
+title: "Install the open-source edition"
+sidebarTitle: "Install it yourself"
+description: "Run OpenPing on your own computer or server."
+---
+
+<Info>
+  **In short**
+
+  - This page is for people who want to run OpenPing on their own computer or server. It is free.
+  - **Does someone else run OpenPing for you? Skip this page.**
+  - You type six commands. The first start takes some minutes.
+</Info>
+
+## What you need
+
+- Git, and [Docker](https://docs.docker.com/get-docker/) with Compose.
+- On Windows, use a WSL 2 terminal.
+
+## Start it
+
+<Steps>
+  <Step title="Get the code">
+    ```bash
+    git clone https://github.com/openping-in/OpenPing.git
+    cd OpenPing
+    ```
+  </Step>
+  <Step title="Make the settings file">
+    This also puts a random secret in it.
+
+    ```bash
+    cp api/.env.example api/.env
+    SECRET=$(openssl rand -hex 32)
+    sed -i.bak "s/change-me.*/$SECRET/" api/.env
+    ```
+  </Step>
+  <Step title="Install the web app’s packages">
+    ```bash
+    docker compose run --rm --no-deps -e CI=true \
+      frontend pnpm install --frozen-lockfile
+    ```
+  </Step>
+  <Step title="Start everything">
+    ```bash
+    docker compose up -d --build
+    ```
+  </Step>
+  <Step title="Make your account">
+    Open `http://localhost:3000` in your browser. The first account is the owner. After that, sign-up closes.
+  </Step>
+  <Step title="Run the start command once more">
+    Do this only after the first start. The part that sends campaigns can stop if it starts before the database is ready.
+
+    ```bash
+    docker compose up -d
+    ```
+  </Step>
+</Steps>
+
+<Check>
+  **It worked if** `docker compose ps` shows **flow-worker** in the list. Now [connect WhatsApp](/connect-whatsapp).
+</Check>
+
+## Settings you may need
+
+Change them in `api/.env`, then run `docker compose up -d` again.
+
+| Setting | What it does |
+| --- | --- |
+| `DEFAULT_COUNTRY_CODE` | The code for phone numbers without one. It is 91 (India) |
+| `INBOX_REPLIES_ENABLED` | Set it to true to answer from the Inbox |
+| `INBOX_MEDIA_ENABLED` | Set it to true to send photos and files |
+| `PUBLIC_API_URL` | The public address that Meta uses |
+
+<Warning>
+  Never run `docker compose down -v` on an OpenPing you use. It deletes all your data.
+</Warning>
+
+Before you put it on the internet, change the example passwords and use https. More for developers is in the [README on GitHub](https://github.com/openping-in/OpenPing#readme).

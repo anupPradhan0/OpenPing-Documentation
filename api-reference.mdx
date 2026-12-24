@@ -1,0 +1,172 @@
+---
+title: "API reference"
+sidebarTitle: "Every method"
+description: "Every method in the SDKs, with its path, the states and the errors."
+---
+
+<Info>
+  **In short**
+
+  - Python, Rust and this page write names like `create_contact`.
+  - TypeScript and PHP write `createContact`. Go writes `CreateContact`.
+  - What to put in each one is in [API fields](/api-fields).
+  - The API calls a campaign a **broadcast**, and an automation a **flow**.
+</Info>
+
+## Account
+
+In `AuthApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `me` | Who the token belongs to | `GET /auth/me` |
+
+## Contacts
+
+In `ContactsApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `list_contacts` | Search and list contacts. `q` looks in names and numbers | `GET /contacts` |
+| `create_contact` | Add a contact, or get the one with that number | `POST /contacts` |
+| `opt_out_contact` | Stop all messages to this person | `PUT /contacts/{contact_id}/opt-out` |
+| `opt_in_contact` | Allow messages again | `DELETE /contacts/{contact_id}/opt-out` |
+| `read_headers` | Read the column names of a file. Saves nothing | `POST /contacts/uploads/headers` |
+| `create_upload` | [Import a file](/integrate#import-a-big-list) | `POST /contacts/uploads` |
+| `list_uploads` | List your imports | `GET /contacts/uploads` |
+| `get_upload` | See if an import is done | `GET /contacts/uploads/{upload_id}` |
+
+Lists give at most 200 rows. Use `limit` and `offset` to get the next ones, until you have `total`.
+
+## Templates
+
+In `TemplatesApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `list_templates` | List templates, also those not approved | `GET /templates` |
+| `create_template` | Send a new template to Meta | `POST /templates` |
+| `upload_media_sample` | Upload the example file for a template’s header | `POST /templates/media` |
+| `sync_templates` | Get the newest states from Meta | `POST /templates/sync` |
+| `update_template` | Change a template. Send the whole template | `PUT /templates/{template_id}` |
+| `delete_template` | Delete a template | `DELETE /templates/{template_id}` |
+
+## Campaigns
+
+In `BroadcastsApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `list_sendable_templates` | Approved templates, and the blanks each one has | `GET /broadcasts/templates` |
+| `daily_allowance` | How many people you can still message today | `GET /broadcasts/allowance` |
+| `list_broadcasts` | List your campaigns | `GET /broadcasts` |
+| `create_broadcast` | Start a campaign, now or at `scheduled_at` | `POST /broadcasts` |
+| `send_test` | Send one real test message | `POST /broadcasts/test` |
+| `upload_media` | Upload a picture, video or document for a campaign | `POST /broadcasts/media` |
+| `preview_broadcast` | See what one person would get. Sends nothing | `POST /broadcasts/preview` |
+| `get_broadcast` | One campaign, with each person’s result | `GET /broadcasts/{broadcast_id}` |
+| `broadcast_report` | Only the numbers: sent, arrived, read | `GET /broadcasts/{broadcast_id}/report` |
+| `retry_broadcast` | Continue a paused or failed campaign, right away | `POST /broadcasts/{broadcast_id}/retry` |
+| `pause_broadcast` | Pause a campaign | `POST /broadcasts/{broadcast_id}/pause` |
+| `cancel_broadcast` | Stop a campaign for good | `POST /broadcasts/{broadcast_id}/cancel` |
+| `export_broadcast` | The report as a CSV file | `GET /broadcasts/{broadcast_id}/export.csv` |
+
+## Inbox
+
+In `InboxApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `conversations` | List chats. `unread` shows only new ones | `GET /inbox/conversations` |
+| `start_conversation` | Open the chat with a contact | `POST /inbox/conversations` |
+| `messages` | The messages of one chat, with their states | `GET /inbox/conversations/{cid}/messages` |
+| `send` | Send a text, template or file | `POST /inbox/conversations/{cid}/messages` |
+| `read` | Mark a chat as read | `POST /inbox/conversations/{cid}/read` |
+| `upload` | Upload a file to send in a chat | `POST /inbox/media` |
+| `download` | Get a file from a chat | `GET /inbox/media/{asset_id}` |
+| `retry_download` | Try again to get a file from WhatsApp | `POST /inbox/media/{asset_id}/retry` |
+
+`conversations` gives a `next_cursor`. Send it back as `cursor` to get the next chats.
+
+## Automation
+
+In `FlowsApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `list_flows` | List flows | `GET /flows` |
+| `create_flow` | Make a flow | `POST /flows` |
+| `node_catalog` | Every step a flow can have | `GET /flows/node-catalog` |
+| `whatsapp_flows` | Your WhatsApp Flows (forms) at Meta | `GET /flows/meta/whatsapp-flows` |
+| `catalogs` | Your product catalogs at Meta | `GET /flows/meta/catalogs` |
+| `catalog_products` | The products in a catalog | `GET /flows/meta/catalogs/{catalog_id}/products` |
+| `check_graph` | Find mistakes in a flow. Saves nothing | `POST /flows/check` |
+| `list_media` | Files you uploaded for flows | `GET /flows/media` |
+| `upload_flow_media` | Upload a file for flows | `POST /flows/media` |
+| `media_file` | Get a flow file | `GET /flows/media/{media_id}/file` |
+| `get_flow` | One flow | `GET /flows/{flow_id}` |
+| `update_flow` | Change a flow, or turn it on or off | `PATCH /flows/{flow_id}` |
+| `delete_flow` | Delete a flow | `DELETE /flows/{flow_id}` |
+
+## WhatsApp connection
+
+In `WhatsappApi`.
+
+| Method | What it does | Path |
+| --- | --- | --- |
+| `get_connection` | See if a number is connected | `GET /whatsapp/connection` |
+| `put_connection` | Connect or change the number | `PUT /whatsapp/connection` |
+| `delete_connection` | Disconnect the number. Sending stops | `DELETE /whatsapp/connection` |
+| `embedded_signup` | The last step of Meta’s sign-up window | `POST /whatsapp/embedded-signup` |
+
+<Warning>
+  Most apps need only `get_connection`. The others change the number for everyone.
+</Warning>
+
+## Message states
+
+The `state` of one message from `messages`:
+
+| State | What it means |
+| --- | --- |
+| `QUEUED` | It waits in OpenPing |
+| `IN_FLIGHT` | OpenPing sends it right now |
+| `ACCEPTED` | Meta has it |
+| `SENT` | It is on its way to the phone |
+| `DELIVERED` | It is on the phone |
+| `READ` | The person opened it. Some people turn this off |
+| `FAILED` | It did not arrive. The reason is in `event` |
+| `UNKNOWN` | The connection broke while sending. It may have arrived, so check first |
+
+## Campaign states
+
+The `status` of a campaign says if OpenPing is done sending. It does not say if the messages arrived. For that, read the report.
+
+| Status | What it means |
+| --- | --- |
+| `QUEUED` | It starts soon, or at its time |
+| `SENDING` | It sends now |
+| `WAITING` | It continues by itself. The reason is in `status_reason` |
+| `PAUSED` | You or Meta paused it |
+| `COMPLETED` | OpenPing tried everyone |
+| `FAILED`, `CANCELLED` | It stopped |
+
+## Errors
+
+An error has a number and a `detail` that says what is wrong.
+
+| Number | What it means | What to do |
+| --- | --- | --- |
+| 400 | A value cannot be used, such as a wrong phone number | Change the value |
+| 401 | The token is wrong, expired or revoked, or it is for another address | Check both values in `.env` |
+| 403 | This token may not do this | Do it in the app, or ask for the permission |
+| 404 | It does not exist, or it is not yours | Check the id |
+| 409 | Not possible now. For example: the 24 hours are over, the person opted out, or WhatsApp is not connected | Read `detail` |
+| 422 | A field is missing or wrong | `detail` names the field |
+| 429 | Too busy | Wait, then try again |
+| 502 | Meta refused it | Read `detail` |
+| 503 | A part of OpenPing is down for a moment | Try again later. If you were sending, check the chat first |
+
+<Tip>
+  Reading again is always safe. Sending again is safe only for a campaign with an `Idempotency-Key`.
+</Tip>

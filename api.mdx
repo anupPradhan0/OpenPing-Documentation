@@ -1,0 +1,104 @@
+---
+title: "Use OpenPing from your own code"
+sidebarTitle: "API and SDKs"
+description: "Make a token, save two values, and pick your language."
+---
+
+<Info>
+  **In short**
+
+  - This page is for developers. You do not need it to use OpenPing.
+  - Make a token, save it with your OpenPing address, and call OpenPing from your server.
+  - There are SDKs for Python, TypeScript, Go, PHP and Rust.
+</Info>
+
+## Make a token
+
+First [connect WhatsApp](/connect-whatsapp). Then make the token:
+
+<Steps>
+  <Step title="Open Settings and click Personal access tokens">
+    <Frame caption="Where the tokens are">
+      <img src="/images/tok-open.webp" alt="Where the tokens are" />
+    </Frame>
+  </Step>
+  <Step title="Fill in the form">
+    <Frame caption="A new token">
+      <img src="/images/tok-form.webp" alt="A new token" />
+    </Frame>
+
+    1. **Name**: So you know later what it is for.
+    2. **Expires**: When it stops working.
+    3. **Create token**: The button works after you type a name.
+  </Step>
+  <Step title="Copy the token">
+    It starts with `op_pat_`. OpenPing shows it only once.
+  </Step>
+</Steps>
+
+<Warning>
+  The token can do almost everything you can do, also send messages and disconnect your number. Keep it on your server, never in a web page or a phone app. If someone else sees it, click **Revoke**.
+</Warning>
+
+- A token cannot change your password, your profile or other tokens.
+- When you change your password, all your tokens stop.
+- When a token expires, calls get the error 401. Make a new one before that day.
+- In the Enterprise Edition, the token has the same [permissions](/team) as the person who made it. Super admins cannot use tokens.
+
+## Your address
+
+It is the address where you open OpenPing, with `/api` after it.
+
+| You open OpenPing at | Your address |
+| --- | --- |
+| `app.openping.in` | `https://app.openping.in/api` |
+| Your reseller’s or your own domain | `https://that-domain/api` |
+| [Your own computer](/self-host) | `http://localhost:8000`, without `/api` |
+
+## What to save
+
+Your app needs only these two values. Save them in a `.env` file, or in the secret settings of your host.
+
+```bash .env
+OPENPING_URL=https://app.openping.in/api
+OPENPING_TOKEN=op_pat_your_token
+```
+
+- Add `.env` to `.gitignore`, so it never goes to GitHub.
+- You do not need a Meta token, a phone number ID or an app secret. OpenPing has them.
+- The SDKs do not read these names by themselves. The examples show how to pass them in.
+
+## Test the token
+
+You need no SDK for this. In a terminal:
+
+```bash
+set -a; . ./.env; set +a
+
+curl "$OPENPING_URL/auth/me" \
+  -H "Authorization: Bearer $OPENPING_TOKEN"
+```
+
+<Check>
+  **It worked if** you see your own name and email. If you see `Invalid or expired API token`, copy the token again.
+</Check>
+
+## Pick your language
+
+| Language | You need | Install | Guide |
+| --- | --- | --- | --- |
+| **Python** | Python 3.11 | `pip install openping` | [Python SDK](/sdk-python) |
+| **TypeScript, JavaScript** | Node.js 20 | `npm install @openping/sdk` | [TypeScript SDK](/sdk-typescript) |
+| **Go** | Go 1.23 | `go get github.com/openping-in/OpenPing-SDK/go` | [Go SDK](/sdk-go) |
+| **PHP** | PHP 8.1 | From GitHub | [PHP SDK](/sdk-php) |
+| **Rust** | Current stable | From GitHub | [Rust SDK](/sdk-rust) |
+
+All five have the same methods and the same version, 0.1.1. PHP and Rust install from [GitHub](https://github.com/openping-in/OpenPing-SDK) for now.
+
+Another language? Call the API yourself, as in the test above. [openapi.json](https://github.com/openping-in/OpenPing-SDK/blob/main/openapi.json) has every path and field, and opens in Postman.
+
+## Next
+
+- [Add OpenPing to your app](/integrate): what to build, and what you cannot do yet.
+- [API reference](/api-reference): every method, state and error.
+- [API fields](/api-fields): what to send and what you get back.

@@ -1,0 +1,336 @@
+---
+title: "PHP SDK"
+sidebarTitle: "PHP"
+description: "Install it, send a message, run a campaign and answer chats from PHP."
+---
+
+<Info>
+  **In short**
+
+  - Install the SDK from GitHub. It is not on Packagist yet.
+  - Save two values: your OpenPing address and your token.
+  - The code parts below go in one file, one after the other.
+</Info>
+
+## Install
+
+You need: PHP 8.1 or newer, with curl, json and mbstring, and Composer.
+
+```bash
+git clone --branch v0.1.1 https://github.com/openping-in/OpenPing-SDK.git
+composer config repositories.openping path ./OpenPing-SDK/php
+composer require openping/openping
+```
+
+Run this in a folder that has a `composer.json`. Keep the `OpenPing-SDK` folder, because your project links to it.
+
+## Save your address and token
+
+Put them in a file called `.env`. [Make a token](/api#make-a-token) first.
+
+```bash .env
+OPENPING_URL=https://app.openping.in/api
+OPENPING_TOKEN=op_pat_your_token
+```
+
+Use [your own address](/api#your-address). Add `.env` to `.gitignore`. You do not need any key from Meta.
+
+## Connect
+
+Put this in `openping.php`.
+
+```php
+<?php
+require __DIR__ . '/vendor/autoload.php';
+
+use GuzzleHttp\Client;
+use OpenPing\Api\AuthApi;
+use OpenPing\Api\BroadcastsApi;
+use OpenPing\Api\ContactsApi;
+use OpenPing\Api\InboxApi;
+use OpenPing\ApiException;
+use OpenPing\Configuration;
+
+$config = (new Configuration())
+    ->setHost(getenv('OPENPING_URL'))
+    ->setAccessToken(getenv('OPENPING_TOKEN'));
+
+$http = new Client();
+$contacts = new ContactsApi($http, $config);
+$broadcasts = new BroadcastsApi($http, $config);
+$inbox = new InboxApi($http, $config);
+
+echo 'Signed in as ', (new AuthApi($http, $config))->me()->email, PHP_EOL;
+echo 'Contacts: ', $contacts->listContacts(limit: 10)->total, PHP_EOL;
+```
+
+Run it:
+
+```bash
+set -a; . ./.env; set +a
+php openping.php
+```
+
+<Check>
+  **It worked if** you see how many contacts you have.
+</Check>
+
+## Send one message
+
+For example, when an order ships. You need an [approved template](/create-a-template). Here it is `order_shipped`, with this text: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+```php
+function findTemplate(BroadcastsApi $broadcasts, string $name): string
+{
+    foreach ($broadcasts->listSendableTemplates()->templates as $template) {
+        if ($template->name === $name && $template->sendable) {
+            return $template->id;
+        }
+    }
+    throw new RuntimeException("No approved template called $name");
+}
+
+// If the number is already a contact, you get that contact back.
+$contact = $contacts->createContact([
+    'name' => 'Priya',
+    'phone' => ['country_code' => '91', 'number' => '1234000001'],
+])->contact;
+
+$chatId = $inbox->startConversation(['contact_id' => $contact->id])->id;
+$sent = $inbox->send($chatId, [
+    'type' => 'template',
+    'template_id' => findTemplate($broadcasts, 'order_shipped'),
+    'variables' => ['body' => ['1' => 'Priya', '2' => '1042']],
+]);
+```
+
+<Warning>
+  This sends a real WhatsApp message. Try it with your own number. Do not repeat it after a timeout before you check the chat: the person can get it twice.
+</Warning>
+
+## Check if it arrived
+
+OpenPing sends in the background, so ask again after some seconds.
+
+```php
+foreach ($inbox->messages($chatId)->messages as $message) {
+    if ($message->id === $sent->message_id) {
+        echo $message->state, PHP_EOL; // QUEUED, then SENT, DELIVERED, READ
+    }
+}
+```
+
+See [all the states](/api-reference#message-states).
+
+## Send a campaign
+
+One template to many contacts. `contact.name` puts in each person’s own name.
+
+```php
+$people = array_map(fn ($c) => $c->id, $contacts->listContacts(limit: 100)->contacts);
+
+// A client of its own, so the key goes only with this request.
+$once = new Client(['headers' => ['Idempotency-Key' => 'diwali-2026']]);
+$campaign = (new BroadcastsApi($once, $config))->createBroadcast([
+    'name' => 'Diwali offer',
+    'template_id' => findTemplate($broadcasts, 'order_shipped'),
+    'contact_ids' => $people,
+    'variables' => ['body' => ['1' => 'contact.name', '2' => '1042']],
+])->broadcast;
+
+$report = $broadcasts->broadcastReport($campaign->id);
+echo "$report->total $report->delivered_total $report->read_total", PHP_EOL;
+```
+
+<Tip>
+  The `Idempotency-Key` stops a double send. If you repeat the call with the same key, you get the first campaign back. Use a new key for each new campaign. Here it goes in with a Guzzle client of its own.
+</Tip>
+
+## Read and answer chats
+
+Run this every minute or so. OpenPing cannot call your server yet, so your code has to ask.
+
+```php
+foreach ($inbox->conversations(unread: true)->conversations as $chat) {
+    $thread = $inbox->messages($chat->id);
+    $new = array_filter($thread->messages, fn ($m) => $m->direction === 'IN' && $m->seq > $chat->read_seq);
+    foreach ($new as $message) {
+        echo $chat->phone, ' ', $message->content->text ?? '', PHP_EOL;
+    }
+    if ($new && $chat->can_reply) {
+        $inbox->send($chat->id, ['type' => 'text', 'text' => 'Thanks! We will call you soon.']);
+    }
+    $inbox->read($chat->id, ['through_seq' => $thread->through_seq]);
+}
+```
+
+`can_reply` is true for 24 hours after the person’s last message. After that, send a template.
+
+## Send a picture or file
+
+First upload the file, then send it. This works only while `can_reply` is true.
+
+```php
+function sendFile(InboxApi $inbox, string $chatId, string $kind, string $path, string $caption = ''): void
+{
+    $asset = $inbox->upload($kind, new SplFileObject($path));
+    $inbox->send($chatId, ['type' => $kind, 'asset_id' => $asset->id, 'text' => $caption]);
+}
+
+sendFile($inbox, $chatId, 'image', 'receipt.png', 'Your receipt');
+```
+
+The kind is `image`, `video`, `audio`, `document` or `sticker`. Audio and stickers have no caption. See [the types and sizes](/api-fields#files).
+
+## Save files people send you
+
+A message with a file has `media`. When its state is `READY`, you can get the file. The SDK puts each file in the temp folder first.
+
+```php
+foreach ($inbox->messages($chatId)->messages as $message) {
+    if ($message->media && $message->media->state === 'READY') {
+        $file = $inbox->download($message->media->id);
+        copy($file->getPathname(), $message->media->id);
+    }
+}
+```
+
+<Warning>
+  `media` also has a `filename`. The other person chose it, so do not use it as a path on your server. The code here uses the id.
+</Warning>
+
+## Import a contact file
+
+Use a `.csv` or `.xlsx` file with a `name` and a `phone` column. OpenPing reads it in the background, so wait until it is done.
+
+```php
+function importContacts(ContactsApi $contacts, string $path): object
+{
+    $upload = $contacts->createUpload(basename($path), new SplFileObject($path))->upload;
+    while ($upload->status === 'IMPORTING') {
+        sleep(1);
+        $upload = $contacts->getUpload($upload->id)->upload;
+    }
+    if ($upload->status !== 'DONE') {
+        throw new RuntimeException("The import ended as $upload->status");
+    }
+    return $upload;
+}
+
+$peopleFile = importContacts($contacts, 'people.csv');
+echo $peopleFile->contacts, ' contacts', PHP_EOL;
+```
+
+Other column names? See [Import a big list](/integrate#import-a-big-list).
+
+## Plan, pause or stop a campaign
+
+This one goes to the people from the file, one day from now. A column such as `city` works in a template too: write `contact.city`.
+
+```php
+$once = new Client(['headers' => ['Idempotency-Key' => 'new-year-2027']]);
+$planned = (new BroadcastsApi($once, $config))->createBroadcast([
+    'name' => 'New year offer',
+    'template_id' => findTemplate($broadcasts, 'order_shipped'),
+    'upload_id' => $peopleFile->id,
+    'variables' => ['body' => ['1' => 'contact.name', '2' => '1042']],
+    'scheduled_at' => date(DATE_ATOM, strtotime('+1 day')),
+])->broadcast;
+
+$broadcasts->pauseBroadcast($planned->id);
+$broadcasts->cancelBroadcast($planned->id);
+```
+
+`pauseBroadcast` stops it for now, and `retryBroadcast` continues it. `cancelBroadcast` stops it for good.
+
+<Warning>
+  If you pause a planned campaign and then continue it, it starts right away. It does not wait for its time.
+</Warning>
+
+## Save a report as a file
+
+The CSV has one line for each person, with the result and the reason if it failed.
+
+```php
+file_put_contents('report.csv', $broadcasts->exportBroadcast($campaign->id));
+```
+
+## Make a template
+
+Meta must approve it before you can send it. That can take some minutes or a day.
+
+```php
+$templates = new OpenPing\Api\TemplatesApi($http, $config);
+$made = $templates->createTemplate([
+    'name' => 'order_ready',
+    'category' => 'UTILITY',
+    'language' => 'en_US',
+    'body' => ['text' => 'Hi {{1}}, your order {{2}} is ready.', 'examples' => ['Priya', '1042']],
+    'buttons' => [[
+        'type' => 'URL',
+        'text' => 'See order',
+        'url' => 'https://example.com/orders/{{1}}',
+        'example' => 'https://example.com/orders/1042',
+    ]],
+])->template;
+echo $made->status, PHP_EOL; // PENDING until Meta decides
+```
+
+Give one example for each blank. Read the state again later with `listTemplates`. If Meta says no, the reason is in `rejected_reason`. See [all the fields](/api-fields#templates).
+
+## Stop messages to a person
+
+Use this when someone turns off messages in your app. Campaigns then skip them, and `send` gives the error 409.
+
+```php
+$person = $contacts->listContacts(q: '1234000001')->contacts[0];
+$contacts->optOutContact($person->id); // no more messages
+$contacts->optInContact($person->id);  // allowed again
+```
+
+If they answer STOP in WhatsApp, OpenPing does this by itself. See [Opt-outs](/opt-outs).
+
+## Get all your contacts
+
+A list gives at most 200 rows at a time. Ask again until you have them all.
+
+```php
+function allContacts(ContactsApi $contacts): Generator
+{
+    for ($offset = 0; ; $offset += 200) {
+        $page = $contacts->listContacts(limit: 200, offset: $offset, order: 'asc');
+        yield from $page->contacts;
+        if ($offset + 200 >= $page->total) {
+            return;
+        }
+    }
+}
+
+$count = 0;
+foreach (allContacts($contacts) as $contact) {
+    $count++;
+}
+echo $count, PHP_EOL;
+```
+
+## Handle errors
+
+```php
+try {
+    $inbox->send($chatId, ['type' => 'text', 'text' => 'Hello']);
+} catch (ApiException $error) {
+    echo $error->getCode(), ' ', $error->getResponseBody(), PHP_EOL;
+}
+```
+
+`ApiException` has the status in `getCode()` and OpenPing’s answer in `getResponseBody()`. See [what each number means](/api-reference#errors).
+
+## How names look
+
+| What | In PHP |
+| --- | --- |
+| Method | `createContact` |
+| Field you send | `template_id` |
+| Answer | An object: `$answer->total` |
+
+See [every method](/api-reference), [every field](/api-fields), or the [PHP source code](https://github.com/openping-in/OpenPing-SDK/tree/main/php).

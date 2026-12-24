@@ -1,0 +1,200 @@
+---
+title: "API fields"
+sidebarTitle: "Every field"
+description: "What to send, what you get back, and the limits for files and lists."
+---
+
+<Info>
+  **In short**
+
+  - This page has the names that the API uses, such as `template_id`.
+  - When you send, Python, PHP and Rust use the same names. TypeScript writes `templateId`, and Go writes `SetTemplateId`.
+  - What you get back has the names on this page in every language.
+</Info>
+
+## Contacts
+
+Send this to `create_contact`:
+
+| Field | Needed | What it is |
+| --- | --- | --- |
+| `name` | Yes | The person’s name |
+| `phone.country_code` | Yes | Such as `91` |
+| `phone.number` | Yes | The number without the country code |
+| `instagram_username`, `facebook_user_id` | No | Text you can use in a template |
+
+You get `contact` back. `list_contacts` gives `contacts` and `total`. Each contact has:
+
+| Field | What it is |
+| --- | --- |
+| `id` | Save this one |
+| `name`, `phone` | As you sent them |
+| `phone_digits` | The full number, such as `911234000001` |
+| `opted_out` | True: OpenPing sends nothing to this person. Only in `list_contacts` |
+| `marketing_stopped` | True: the person stopped marketing messages in WhatsApp. Other templates still work. Only in `list_contacts` |
+
+<Tip>
+  If the number is already a contact, you get that contact, with its old name.
+</Tip>
+
+## Messages you send
+
+The `type` in `send` decides what else you need:
+
+| Type | Also send |
+| --- | --- |
+| `text` | `text`, at most 4,096 letters |
+| `template` | `template_id`, and `variables` if it has blanks. See [how to fill them in](/integrate#fill-in-the-blanks-of-a-template) |
+| `image`, `video`, `document` | `asset_id` from `upload`. You can add a caption in `text`, at most 1,024 letters |
+| `audio`, `sticker` | `asset_id` only |
+| `reaction` | `emoji`, and the message’s id in `reply_to`. It works only if `reactions_enabled` is true for the chat |
+
+These work with every type:
+
+| Field | What it does |
+| --- | --- |
+| `reply_to` | Answers one message. Give that message’s `id` |
+| `resend_of` | Sends a failed message again. Give the `id` of the failed one. A second try with the same id is refused, so nobody gets it twice |
+| `confirm_duplicate_risk` | Set it to true to send a message again when its state is `UNKNOWN`. The person can get it twice |
+
+You get `message_id` and `state` back. Everything except a template needs a message from the person in the last 24 hours.
+
+## Chats
+
+Each chat in `conversations` has:
+
+| Field | What it is |
+| --- | --- |
+| `id` | The chat. Use it in `messages`, `send` and `read` |
+| `contact_id`, `phone`, `profile_name` | The person |
+| `can_reply` | True while you may send text and files |
+| `unread_count`, `read_seq` | How many new messages, and the number of the last one you read |
+| `last_inbound_at`, `last_activity_at` | When they last wrote, and when anything last happened |
+| `preview` | The text of the last message |
+| `replies_enabled`, `media_enabled`, `reactions_enabled` | What this OpenPing can send |
+
+`messages` gives the newest messages, the oldest of them first. For older ones, send `before_seq` from the answer. When it is empty, there are no more. Each message has:
+
+| Field | What it is |
+| --- | --- |
+| `id`, `seq` | The message, and its place in the chat |
+| `direction` | `IN` is from the person. `OUT` is from you |
+| `content.type`, `content.text` | What kind of message it is, and its text |
+| `state` | For `OUT` messages. See [message states](/api-reference#message-states) |
+| `event.error` | Why it failed |
+| `resendable` | True: you can send it again with `resend_of` |
+| `media` | The file: `id`, `state`, `kind`, `mime`, `filename` and `size`. Empty if there is none |
+| `created_at` | The time |
+
+To mark a chat as read, send its `through_seq` to `read`.
+
+## Campaigns
+
+Send this to `create_broadcast`:
+
+| Field | Needed | What it is |
+| --- | --- | --- |
+| `name` | Yes | Only you see it. At most 120 letters |
+| `template_id` | Yes | From `list_sendable_templates` |
+| `contact_ids`, `upload_id` or `upload_ids` | One of them | Who gets it: contacts, one imported file, or at most 20 files. A person in two files gets it once |
+| `variables` | If the template has blanks | See [how to fill them in](/integrate#fill-in-the-blanks-of-a-template) |
+| `scheduled_at` | No | When to start, with a time zone: `2027-01-01T09:00:00+05:30`. Leave it out to start now. With a file in the header, at most 28 days from now |
+| `on_limit` | No | What to do at Meta’s daily limit. `wait` sends the rest later. `skip` leaves them out. It is `wait` if you leave it out |
+| `retry_held_back` | No | True: if Meta holds back a marketing message, try that person once more after 24 hours |
+
+You get `broadcast` back, with its `id`, `status` and `total`. `skipped` says how many people opted out and will not get it.
+
+`broadcast_report` gives:
+
+| Field | What it is |
+| --- | --- |
+| `total` | Everyone in the campaign |
+| `delivered_total` | It is on their phone, opened or not |
+| `read_total` | They opened it |
+| `counts` | How many are `PENDING`, `IN_FLIGHT`, `SENT`, `DELIVERED`, `READ`, `FAILED` or `SKIPPED`. Each person is in one of them. One with nobody in it can be left out |
+
+`get_broadcast` also gives `recipients`: the `contact_id`, `name`, `phone`, `status` and `error_label` of each person. Use `status` and `q` to find some of them.
+
+`daily_allowance` gives `limit`, `used` and `available`. If `known` is false, Meta did not say the limit.
+
+<Tip>
+  To try a template first, call `preview_broadcast` with a `contact_id`. It sends nothing. `send_test` sends one real message to a `contact_id` or a `phone`.
+</Tip>
+
+## Contact files
+
+`create_upload` and `get_upload` give an `upload` with:
+
+| Field | What it is |
+| --- | --- |
+| `id` | Use it as `upload_id` in a campaign |
+| `status` | `IMPORTING`, then `DONE` or `FAILED`. `EXPIRED` means you must import the file again |
+| `rows_done`, `rows_total` | How far it is |
+| `contacts` | How many different people are in the file |
+| `columns` | The columns a template can use, such as `contact.city` |
+
+OpenPing clears a file that no campaign uses after 7 days. The contacts stay.
+
+## Templates
+
+Send this to `create_template`. A button or header can need more fields, and a 422 error names them.
+
+| Field | Needed | What it is |
+| --- | --- | --- |
+| `name` | Yes | Small letters, numbers and `_` only |
+| `category` | Yes | `UTILITY`, `MARKETING` or `AUTHENTICATION` |
+| `language` | No | Such as `en_US` or `hi`. It is `en_US` if you leave it out |
+| `body` | Yes, but not for a login code | `text`, at most 1,024 letters, and `examples`: one for each blank. The text cannot start or end with a blank |
+| `parameter_format` | No | `NAMED` for blanks such as `{{order}}`. Without it, use `{{1}}`, `{{2}}` |
+| `header` | No | `format` is `TEXT`, `IMAGE`, `VIDEO`, `DOCUMENT` or `LOCATION`. Text goes in `text`. For a file, put the `handle` from `upload_media_sample` in `example` |
+| `footer` | No | `text`, at most 60 letters, without blanks |
+| `buttons` | No | At most 10. See below |
+| `authentication` | For a login code | Also set `template_type` to `AUTHENTICATION`. Leave out the body, header, footer and buttons |
+
+Each button has a `type`:
+
+| Type | Fields |
+| --- | --- |
+| `QUICK_REPLY` | `text` |
+| `URL` | `text`, `url`. If the link ends with `{{1}}`, also a full link in `example`. At most 2 |
+| `PHONE_NUMBER` | `text`, `phone_number`. At most 1 |
+| `COPY_CODE` | `example`, at most 15 letters. At most 1 |
+| `FLOW` | `text`, `flow_id`, `navigate_screen`. At most 1 |
+| `VOICE_CALL` | `text`. At most 1 |
+
+The text on a button is at most 25 letters.
+
+You get `template` back. Its `status` is `PENDING`, then `APPROVED` or `REJECTED`. Meta can later make it `PAUSED` or `DISABLED`. `DRAFT` means it did not go to Meta, because WhatsApp is not connected.
+
+<Warning>
+  OpenPing sends only standard templates. You can make login code, carousel, catalog and limited-time offer templates, but `sendable` stays false and `reason` says why.
+</Warning>
+
+## Files
+
+OpenPing checks the type and the size. Files for a chat go to `upload`, with one of these kinds:
+
+| Kind | Types | Largest size |
+| --- | --- | --- |
+| `image` | JPEG, PNG | 5 MB |
+| `video` | MP4, 3GP | 16 MB |
+| `audio` | AAC, AMR, MP3, M4A, OGG with Opus | 16 MB |
+| `document` | PDF, Word, Excel, PowerPoint, plain text | 100 MB |
+| `sticker` | WebP | 500 KB if it moves, 100 KB if not |
+
+Files for a campaign go to `upload_media`: JPEG, PNG, MP4, 3GP or PDF, with the same sizes. You get a `media_id` for the header. The example file for a new template goes to `upload_media_sample`. These three are not the same: an id from one does not work in another.
+
+## Lists
+
+| Method | You can send | Most rows |
+| --- | --- | --- |
+| `list_contacts` | `q`, `sort` (`id` or `name`), `order` (`asc` or `desc`), `limit`, `offset` | 200 |
+| `list_templates` | `status`, `limit`, `offset` | 200 |
+| `list_broadcasts`, `list_uploads` | `limit`, `offset` | 200 |
+| `get_broadcast` | `status`, `q`, `limit`, `offset` | 500 people |
+| `conversations` | `q`, `unread`, `limit`, `cursor` | 100 |
+| `messages` | `limit`, `before_seq` | 100 |
+
+Without `limit`, you get only 10 contacts or templates, 20 campaigns or files, 50 chats or messages, and 100 people of a campaign.
+
+The fields for flows are in [openapi.json](https://github.com/openping-in/OpenPing-SDK/blob/main/openapi.json). Most people make flows [in the app](/automation).

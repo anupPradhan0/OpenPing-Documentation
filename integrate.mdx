@@ -1,0 +1,108 @@
+---
+title: "Add OpenPing to your app"
+sidebarTitle: "Add it to your app"
+description: "How your app and OpenPing work together, what to save, and what you cannot do yet."
+---
+
+<Info>
+  **In short**
+
+  - Your server calls OpenPing. OpenPing talks to WhatsApp for you.
+  - You can add contacts, send messages and campaigns, and answer chats.
+  - OpenPing cannot call your server yet. To get replies and results, your code asks for them.
+</Info>
+
+## How it fits together
+
+```text
+Your app  →  your server  →  OpenPing API  →  WhatsApp  →  the person
+                  ↑                │
+                  └── your code asks for replies and results
+```
+
+- **Your server** keeps the token. A browser or phone app must never call OpenPing directly.
+- **OpenPing** keeps the WhatsApp connection, the waiting line, the opt-outs, the chats and the reports.
+- Sending is not instant. OpenPing answers “queued”, and sends right after that.
+
+## Before you start
+
+- [Connect your WhatsApp number](/connect-whatsapp).
+- [Make a template](/create-a-template) for each message your app sends first, and wait until Meta approves it.
+- [Make a token](/api#make-a-token).
+- Do you run OpenPing yourself? Set `INBOX_REPLIES_ENABLED=true` in `api/.env`. Without it, single messages are refused. To send files, also set `INBOX_MEDIA_ENABLED=true`.
+
+## What to build
+
+| In your app | Call these methods, in this order |
+| --- | --- |
+| Someone signs up | `create_contact` |
+| An order ships, a payment is due | `create_contact`, `start_conversation`, `send` with a template |
+| You have an offer for many people | `create_broadcast`, then `broadcast_report` |
+| Someone writes to you | `conversations` with unread on, `messages`, `send`, `read` |
+| Someone turns off messages in your app | `opt_out_contact` |
+
+Full code for each one is in the [guide for your language](/api#pick-your-language).
+
+<Warning>
+  Do not use `send_test` for real messages. They do not show in the inbox, and you cannot see if they arrived.
+</Warning>
+
+## What to save in your database
+
+| Save | Next to | Because |
+| --- | --- | --- |
+| The contact’s `id` | Your customer | You need it to start a chat or send a campaign |
+| The chat’s `id` | Your customer | You need it to send, and to see if a message arrived |
+| The `message_id` | Your order | It finds the message again, so you do not send it twice |
+| The campaign’s `id` and its key | Your offer | The report needs the id. The key stops a double send |
+
+## Fill in the blanks of a template
+
+Ask `list_sendable_templates` what a template needs. Then send the values like this:
+
+```json
+{
+  "body": { "1": "Priya", "2": "1042" },
+  "buttons": { "0": "track/1042" },
+  "header": { "media_id": "1234567890" }
+}
+```
+
+- **body**: one value for each blank. If the template has names such as `{{order}}`, use the name in place of the number.
+- **buttons**: the end of a link button. The first button is 0.
+- **header**: the file, for a template with a picture, video or document. Get the `media_id` from `upload_media`.
+- In a campaign, `contact.name` puts in each person’s own name. A column of an imported file works too, such as `contact.city`.
+
+Leave out the parts your template does not have.
+
+## Import a big list
+
+Use `create_upload` with a `.csv` or `.xlsx` file. It needs a `name` and a `phone` column. The [guide for your language](/api#pick-your-language) has the code. Without an SDK, the file is the body:
+
+```bash
+curl -X POST "$OPENPING_URL/contacts/uploads?file_name=people.csv" \
+  -H "Authorization: Bearer $OPENPING_TOKEN" \
+  --data-binary @people.csv
+```
+
+Ask `get_upload` until the status is `DONE`. Then give its id to `create_broadcast` as `upload_id`.
+
+- **Numbers**: write the country code too, such as `+91 1234000001`. Or put it in its own column, called `country_code`.
+- **Other columns**, such as `city`, can fill a blank: `contact.city`.
+- **Other names**: if your columns are called “Customer” and “Mobile”, send this text as `mapping`. `read_headers` gives you the column names of a file.
+
+```json
+{"name": "Customer", "phone_number": "Mobile"}
+```
+
+## What you cannot do yet
+
+| Not there yet | What to do now |
+| --- | --- |
+| OpenPing calls your server when a reply or a result comes in (webhooks) | Ask every minute or so |
+| Send to a phone number in one call | Add the contact, start the chat, then send |
+| A key that stops double sends for single messages | Save the `message_id`. After a timeout, look in the chat first |
+| Change, delete or get one contact | Find it with `list_contacts` and `q` |
+| A token with fewer rights | In the Enterprise Edition, make a [person with a small role](/team), and make the token as that person |
+| Pipelines, contact fields, teams and billing in the SDKs | Use the app |
+| Typed answers | The SDKs give plain data. See [every field](/api-fields) |
