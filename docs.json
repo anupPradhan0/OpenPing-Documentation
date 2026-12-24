@@ -114,6 +114,13 @@
           "resellers",
           "white-label"
         ]
+      },
+      {
+        "group": "Help",
+        "icon": "circle-question",
+        "pages": [
+          "fix-a-problem"
+        ]
       }
     ]
   },
