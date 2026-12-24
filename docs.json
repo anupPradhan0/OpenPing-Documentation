@@ -150,18 +150,22 @@
         "href": "https://www.openping.in"
       },
       {
-        "label": "Sign in",
-        "href": "https://app.openping.in/login"
+        "type": "github",
+        "href": "https://github.com/openping-in/OpenPing"
       }
     ],
     "primary": {
-      "type": "github",
-      "href": "https://github.com/openping-in/OpenPing"
+      "type": "button",
+      "label": "Open OpenPing",
+      "href": "https://app.openping.in/login"
     }
   },
   "footer": {
     "socials": {
       "github": "https://github.com/openping-in"
     }
+  },
+  "search": {
+    "prompt": "What do you want to do?"
   }
 }
