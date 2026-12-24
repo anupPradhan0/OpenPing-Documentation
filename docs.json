@@ -54,7 +54,8 @@
         "group": "Templates",
         "icon": "file-lines",
         "pages": [
-          "templates"
+          "templates",
+          "create-a-template"
         ]
       }
     ]
