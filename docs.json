@@ -71,7 +71,8 @@
         "pages": [
           "automation",
           "automation-triggers",
-          "automation-steps"
+          "automation-steps",
+          "automation-replies"
         ]
       }
     ]
