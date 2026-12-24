@@ -94,7 +94,8 @@
           "sdk-go",
           "sdk-php",
           "sdk-rust",
-          "api-fields"
+          "api-fields",
+          "api-reference"
         ]
       }
     ]
