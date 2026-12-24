@@ -8,7 +8,7 @@ npx mint validate                       # strict build
 npx mint broken-links --check-anchors
 ```
 
-Mintlify deploys `main` after its GitHub app is installed on this repository.
+Vercel deploys `main`. It runs `build.sh`, which exports the Mintlify site as static files into `dist/`. The Mintlify version is fixed there, so an update cannot break a deploy.
 
 ## Add or change a page
 
