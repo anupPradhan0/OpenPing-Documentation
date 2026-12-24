@@ -44,7 +44,8 @@
         "icon": "address-book",
         "pages": [
           "contacts",
-          "import-contacts"
+          "import-contacts",
+          "opt-outs"
         ]
       }
     ]
