@@ -90,7 +90,8 @@
           "api",
           "integrate",
           "sdk-python",
-          "sdk-typescript"
+          "sdk-typescript",
+          "sdk-go"
         ]
       }
     ]
