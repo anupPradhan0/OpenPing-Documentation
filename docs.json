@@ -33,7 +33,8 @@
         "icon": "bullhorn",
         "pages": [
           "what-is-a-campaign",
-          "send-a-campaign"
+          "send-a-campaign",
+          "campaign-report"
         ]
       }
     ]
