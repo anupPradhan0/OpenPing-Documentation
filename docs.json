@@ -69,7 +69,8 @@
         "group": "Automation",
         "icon": "robot",
         "pages": [
-          "automation"
+          "automation",
+          "automation-triggers"
         ]
       }
     ]

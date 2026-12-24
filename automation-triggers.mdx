@@ -1,0 +1,41 @@
+---
+title: "What starts a flow"
+sidebarTitle: "What starts a flow"
+description: "Choose the words or the event that make a flow run."
+---
+
+<Info>
+  **In short**
+
+  - Every flow starts with one thing: a **word** someone writes.
+  - In the Enterprise Edition, a **reply to a campaign** can start it too.
+  - If you are not sure, use **Contains** and leave the switches as they are.
+</Info>
+
+## Start with a word
+
+<Frame caption="The settings of the first block">
+  <img src="/images/trigger-panel.webp" alt="The settings of the first block" />
+</Frame>
+
+1. **Your words**: Any one of them starts the flow.
+2. **How to match**: See the table below.
+3. **Whole words only**: “price” does not start on “priceless”.
+4. **Where to look**: Normal text, tapped buttons, menu choices, and text under photos.
+
+| Choice | The flow starts when the message |
+| --- | --- |
+| **Contains** | Has the word anywhere. Use this one |
+| **Exact** | Is only that word |
+| **Starts** | Begins with that word |
+| **Regex** | Fits a pattern. Only for people who know regular expressions |
+
+<Warning>
+  You cannot use STOP or UNSUBSCRIBE. These words always [opt the person out](/opt-outs).
+</Warning>
+
+## Start with a campaign reply
+
+<Badge color="orange">Enterprise Edition only</Badge>
+
+The flow starts when someone answers your campaign, with any words. See [Turn campaign replies into leads](/campaign-replies).
