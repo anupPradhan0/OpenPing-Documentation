@@ -106,6 +106,13 @@
           "whatsapp-accounts",
           "billing"
         ]
+      },
+      {
+        "group": "Resellers",
+        "icon": "layer-group",
+        "pages": [
+          "resellers"
+        ]
       }
     ]
   },
