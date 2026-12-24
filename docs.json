@@ -22,7 +22,8 @@
         "pages": [
           "index",
           "first-campaign",
-          "connect-whatsapp"
+          "connect-whatsapp",
+          "overview"
         ]
       }
     ]
