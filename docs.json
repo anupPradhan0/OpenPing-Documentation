@@ -64,6 +64,13 @@
         "pages": [
           "inbox"
         ]
+      },
+      {
+        "group": "Automation",
+        "icon": "robot",
+        "pages": [
+          "automation"
+        ]
       }
     ]
   },

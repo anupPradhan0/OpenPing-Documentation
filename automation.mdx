@@ -1,0 +1,95 @@
+---
+title: "Build your first automation"
+sidebarTitle: "Build a flow"
+description: "A flow answers people for you when they write a certain word."
+---
+
+<Info>
+  **In short**
+
+  - A **flow** answers people for you, day and night.
+  - Example: someone writes “price”, and they get your prices at once.
+  - You build it with blocks, like a drawing. You do not need to know how to code.
+</Info>
+
+## The flow we will build
+
+A customer writes **hours**. OpenPing answers: “We are open from 8 to 6, every day.”
+
+## Make the flow
+
+<Steps>
+  <Step title="Open Automation">
+    <Frame caption="Automation in the menu">
+      <img src="/images/open-automation.webp" alt="Automation in the menu" />
+    </Frame>
+  </Step>
+  <Step title="Click New flow">
+    <Frame caption="The New flow button">
+      <img src="/images/flow-new.webp" alt="The New flow button" />
+    </Frame>
+  </Step>
+  <Step title="Choose Keyword message">
+    It is in the list on the left, under **Starts when**.
+
+    <Frame caption="The first block says when the flow starts">
+      <img src="/images/flow-keyword.webp" alt="The first block says when the flow starts" />
+    </Frame>
+  </Step>
+  <Step title="Type your word">
+    On the right, type `hours` and press Enter. You can add more words, such as `open`.
+
+    <Frame caption="The words that start the flow">
+      <img src="/images/flow-word.webp" alt="The words that start the flow" />
+    </Frame>
+  </Step>
+  <Step title="Add the answer">
+    Click the dot under the first block, then choose **Text**.
+
+    <Frame caption="The dot under a block adds the next one">
+      <img src="/images/flow-dot.webp" alt="The dot under a block adds the next one" />
+    </Frame>
+  </Step>
+  <Step title="Write your answer">
+    <Frame caption="The box for your answer">
+      <img src="/images/flow-text.webp" alt="The box for your answer" />
+    </Frame>
+  </Step>
+  <Step title="Save it and turn it on">
+    <Frame caption="The two buttons at the top right">
+      <img src="/images/flow-live.webp" alt="The two buttons at the top right" />
+    </Frame>
+
+    1. **Save**: Click this first.
+    2. **Live**: Then switch it on. Orange means on.
+  </Step>
+  <Step title="Try it">
+    Take another phone and send `hours` to your WhatsApp number.
+  </Step>
+</Steps>
+
+<Check>
+  **It worked if** you get the answer within some seconds. If not, see below.
+</Check>
+
+## If it does not answer
+
+| Check this | How |
+| --- | --- |
+| **Is the flow on?** | The list must say **Live**, not Off |
+| **Does the list say “to fix”?** | Open the flow. A message is empty or a block is not connected |
+| **Did you send the right word?** | Try only the word, with nothing else |
+| **Do messages arrive at all?** | Open the [Inbox](/inbox). If your message is not there, check [the connection](/connect-whatsapp) |
+
+## Look after your flows
+
+<Frame caption="All your flows">
+  <img src="/images/flow-list.webp" alt="All your flows" />
+</Frame>
+
+1. **Starts when**: The words that start it.
+2. **Live**: It answers people now.
+3. **Off · 1 to fix**: Something is missing.
+4. **Delete**: Removes it for good.
+
+**Duplicate** makes a copy. It is only in the Enterprise Edition.
