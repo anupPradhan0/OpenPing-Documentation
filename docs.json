@@ -82,6 +82,13 @@
         "pages": [
           "settings"
         ]
+      },
+      {
+        "group": "Developers",
+        "icon": "code",
+        "pages": [
+          "api"
+        ]
       }
     ]
   },
