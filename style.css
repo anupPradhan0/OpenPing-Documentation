@@ -1,0 +1,2 @@
+/* Tall form pictures would fill the whole screen. A click still opens them large. */
+.frame img { max-height: 620px; width: auto; }
