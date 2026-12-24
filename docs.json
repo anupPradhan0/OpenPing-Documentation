@@ -27,6 +27,13 @@
           "editions",
           "self-host"
         ]
+      },
+      {
+        "group": "Campaigns",
+        "icon": "bullhorn",
+        "pages": [
+          "what-is-a-campaign"
+        ]
       }
     ]
   },
