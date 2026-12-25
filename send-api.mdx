@@ -46,6 +46,8 @@ description: "Your software sends an approved template to a phone number with on
 
 ## Choose how to send
 
+Want it written for you? [Build your request](/api#build-your-request) on the page: type your values, and copy the link or the code.
+
 | Way | Choose it if |
 | --- | --- |
 | **From code (POST)** | Your software can send a web request. The values go in the body, and the token stays out of the address. Best for most software |
@@ -343,7 +345,7 @@ Put the address of the file in `variables.header.link`. You do not encode it.
 
 - **Document**: The file is needed. `filename` is the name that the person sees.
 - **Picture or video**: Without a file, OpenPing sends the one that is in the template.
-- **No public address?** Upload the file with [`upload_media`](/api-reference#campaigns), and send its `media_id` in place of `link`. In a link, it is `header.media_id`. The upload needs a second token, with **Send campaigns**.
+- **No public address?** Upload the file with [`upload_media`](/api-reference#campaigns), and send its `media_id` in place of `link`. In a link, it is `header.media_id`. The upload needs a token with **Send campaigns**. For POST, one token with **Send campaigns** and **Send by API** does both.
 
 ## Check if it arrived
 
