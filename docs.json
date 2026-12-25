@@ -97,13 +97,21 @@
         "icon": "code",
         "groups": [
           {
-            "group": "Get started",
+            "group": "Start",
             "icon": "rocket",
             "pages": [
               "api",
-              "send-api",
               "integrate",
               "self-host"
+            ]
+          },
+          {
+            "group": "Requests (API)",
+            "icon": "paper-plane",
+            "pages": [
+              "send-api",
+              "api-reference",
+              "api-fields"
             ]
           },
           {
@@ -115,14 +123,6 @@
               "sdk-go",
               "sdk-php",
               "sdk-rust"
-            ]
-          },
-          {
-            "group": "Reference",
-            "icon": "list",
-            "pages": [
-              "api-reference",
-              "api-fields"
             ]
           }
         ]
