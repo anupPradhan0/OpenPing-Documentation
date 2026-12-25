@@ -1,0 +1,268 @@
+---
+title: "Send a message with one request"
+sidebarTitle: "Send with one request"
+description: "Your software sends an approved template to a phone number with one POST request, or by opening one link."
+---
+
+<Info>
+  **In short**
+
+  - Send three things: your token, the phone number and the template ID.
+  - The **Developers** page in OpenPing writes the request for you. You can also send a test there.
+  - Use **POST** if you can. Use **GET** only for software that can do no more than open a link.
+</Info>
+
+## Before you start
+
+- [Connect your WhatsApp number](/connect-whatsapp).
+- [Make a template](/create-a-template), and wait until Meta approves it. WhatsApp lets software start a chat only with an approved template.
+- Send only to people who agreed to get messages from you.
+- Do you run OpenPing yourself? Set `INBOX_REPLIES_ENABLED=true` in `api/.env`. Without it, the request is refused.
+
+## Try it on the Developers page
+
+<Steps>
+  <Step title="Click Developers in the menu">
+    <Frame>
+      <img src="/images/open-developers.webp" alt="Developers in the menu" />
+    </Frame>
+  </Step>
+  <Step title="Send a test, then copy the request">
+    <Frame>
+      <img src="/images/dev-page.webp" alt="The Developers page" />
+    </Frame>
+
+    1. **Template**: Choose the message. The values are examples, and you can change them.
+    2. **Your phone number**: Choose the country code and type your own number.
+    3. **Send test**: This sends a real message to your phone. The page shows when it is delivered.
+    4. **From code or from a link**: Choose how your software sends.
+    5. **Create token**: OpenPing puts a new token in the request. You see it only once.
+    6. **Copy**: Give the request to your developer, or paste it into your software.
+  </Step>
+</Steps>
+
+<Check>
+  **It worked if** the message is on your phone and the page shows **Delivered**.
+</Check>
+
+## Send with POST
+
+These examples use the two values from [What to save](/api#what-to-save). The template says: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "$OPENPING_URL/send" \
+  -H "Authorization: Bearer $OPENPING_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "+91 1234000001",
+    "template_id": "YOUR_TEMPLATE_ID",
+    "variables": { "body": { "1": "Priya", "2": "1042" } },
+    "reference": "order-1042-shipped"
+  }'
+```
+
+```python Python
+import os
+import requests
+
+answer = requests.post(
+    f"{os.environ['OPENPING_URL']}/send",
+    headers={"Authorization": f"Bearer {os.environ['OPENPING_TOKEN']}"},
+    json={
+        "to": "+91 1234000001",
+        "template_id": "YOUR_TEMPLATE_ID",
+        "variables": {"body": {"1": "Priya", "2": "1042"}},
+        "reference": "order-1042-shipped",
+    },
+    timeout=30,
+)
+if not answer.ok:
+    raise RuntimeError(answer.json()["detail"])
+print(answer.json()["message_id"])
+```
+
+```javascript JavaScript
+const answer = await fetch(`${process.env.OPENPING_URL}/send`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.OPENPING_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    to: "+91 1234000001",
+    template_id: "YOUR_TEMPLATE_ID",
+    variables: { body: { 1: "Priya", 2: "1042" } },
+    reference: "order-1042-shipped",
+  }),
+})
+const data = await answer.json()
+if (!answer.ok) throw new Error(JSON.stringify(data.detail))
+console.log(data.message_id)
+```
+
+```php PHP
+$request = curl_init(getenv('OPENPING_URL') . '/send');
+curl_setopt_array($request, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Authorization: Bearer ' . getenv('OPENPING_TOKEN'),
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => json_encode([
+        'to' => '+91 1234000001',
+        'template_id' => 'YOUR_TEMPLATE_ID',
+        'variables' => ['body' => ['1' => 'Priya', '2' => '1042']],
+        'reference' => 'order-1042-shipped',
+    ]),
+]);
+$answer = json_decode(curl_exec($request), true);
+echo $answer['message_id'] ?? json_encode($answer['detail']);
+```
+
+</CodeGroup>
+
+The answer has the number 202:
+
+```json
+{
+  "message_id": "01a2ac49-5899-7009-892b-8d7852190a4d",
+  "state": "QUEUED",
+  "duplicate": false
+}
+```
+
+<Warning>
+  `QUEUED` means that OpenPing accepted the message. It does not mean that the message arrived. To know that, [ask for the state](#check-if-it-arrived).
+</Warning>
+
+## What to send
+
+| Field | Needed | What it is |
+| --- | --- | --- |
+| `to` | Yes | The phone number. See [How to write the number](#how-to-write-the-number) |
+| `template_id` | Yes | The ID of the approved template. It is in the request on the Developers page |
+| `variables` | If the template has blanks | The [values for the blanks](/integrate#fill-in-the-blanks-of-a-template) |
+| `reference` | No | Your own ID for this message, at most 200 letters. It [stops a double send](#do-not-send-twice) |
+| `country_code` | No | Such as `91`. Used in place of the token’s country code. Only with POST |
+
+If the number is not a contact yet, OpenPing adds it. The message also shows in the [Inbox](/inbox).
+
+## How to write the number
+
+You choose a country code when you make the token. Then your software can send the number with or without it. For a token with **+91**:
+
+| You send | It goes to |
+| --- | --- |
+| `1234000001` | +91 1234000001 |
+| `911234000001` | +91 1234000001 |
+| `+91 1234000001` | +91 1234000001 |
+| `+65` and a number | That number in Singapore. A number with `+` is used as you write it |
+
+- If the number is not possible in that country, you get the error 422 and nothing is sent.
+- A token without a country code needs the full number, with `+`.
+
+<Note>
+  The numbers on this page are made up, so OpenPing refuses them without the `+91`. Try it with your own number.
+</Note>
+
+## Send a picture, video or document
+
+Put a public `https://` link to the file in `header`. WhatsApp gets the file from that link.
+
+```json
+{
+  "to": "+91 1234000001",
+  "template_id": "YOUR_TEMPLATE_ID",
+  "variables": {
+    "header": { "link": "https://example.com/report-1042.pdf", "filename": "Report.pdf" },
+    "body": { "1": "Priya" }
+  }
+}
+```
+
+- **Document**: The link is needed. `filename` is the name that the person sees.
+- **Picture or video**: Without a link, OpenPing sends the file that is in the template.
+- You can use a `media_id` from [`upload_media`](/api-reference#campaigns) in place of `link`.
+
+## Send with a link (GET)
+
+For software that can only open a link. All values are in the link:
+
+```text
+https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&template_id=YOUR_TEMPLATE_ID&body.1=Priya&body.2=1042
+```
+
+| In the link | What it is |
+| --- | --- |
+| `token` | A token made for **Send messages**. Tokens that can do more are refused in a link |
+| `to`, `template_id`, `reference` | The same as with POST |
+| `body.1`, `body.2` | The blanks in the text |
+| `header.link`, `header.filename` | The file |
+| `buttons.0` | The end of a link button. The first button is 0 |
+
+- Write a `+` as `%2B` and a space as `%20`. The Developers page does this for you.
+- If you open the same link again within 60 seconds, it does not send again.
+
+<Warning>
+  Everyone who sees the link can send messages from your number. Do not put it in a web page, an email or a chat. Use POST if your software can.
+</Warning>
+
+## Check if it arrived
+
+Use the `message_id` from the answer:
+
+```bash
+curl "$OPENPING_URL/send/MESSAGE_ID" \
+  -H "Authorization: Bearer $OPENPING_TOKEN"
+```
+
+```json
+{
+  "message_id": "01a2ac49-5899-7009-892b-8d7852190a4d",
+  "state": "DELIVERED",
+  "error": null
+}
+```
+
+Ask again after some seconds, until you see `DELIVERED`, `READ` or `FAILED`. With `FAILED`, the reason is in `error`. See [all the states](/api-reference#message-states).
+
+If your software can only open links, add `?token=op_pat_your_token` to the address.
+
+## Do not send twice
+
+Sometimes your software gets no answer, for example when the internet stops. Then it does not know if the message was sent.
+
+Put your own ID in `reference`, such as `order-1042-shipped`. Then you can send the same request again. For 24 hours, OpenPing sends it only once. The second answer has the same `message_id`, and `duplicate` is `true`.
+
+<Tip>
+  Use a new `reference` for each message. With an old one, the new message is not sent.
+</Tip>
+
+## If you get an error
+
+The reason is in `detail`.
+
+| Number | Words you can see | What to do |
+| --- | --- | --- |
+| 401 | Invalid or expired API token | Make a new [token](/api#make-a-token) |
+| 403 | This token needs the send scope | Make a token for **Send messages** |
+| 403 | A token in a link may only have the Send by API access | Make a token for **Send messages** only |
+| 404 | Template not found | Copy the ID again from the Developers page |
+| 409 | Connect WhatsApp first | [Connect your number](/connect-whatsapp) |
+| 409 | This destination is suppressed | The person [opted out](/opt-outs). Do not send |
+| 409 | This message is already being sent | Wait some seconds, then send the same request again |
+| 409 | Replies are not enabled for this deployment | Set `INBOX_REPLIES_ENABLED=true` |
+| 422 | Add the country code to the phone number | Write the number with `+` and its code, or make a token with a country code |
+| 422 | This isn’t a +91 phone number | Check the digits |
+| 422 | Missing values: body … | Fill in every blank of the template |
+| 422 | This template needs a file | Add `header.link` |
+
+If the answer is `QUEUED` but the state becomes `FAILED`, the problem is at WhatsApp. For example, a test number at Meta can only send to people on its allowed list.
+
+## Next
+
+- [Add OpenPing to your app](/integrate): what else your software can do.
+- [API fields](/api-fields): every name you can send.

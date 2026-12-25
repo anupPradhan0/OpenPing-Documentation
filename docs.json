@@ -101,6 +101,7 @@
             "icon": "rocket",
             "pages": [
               "api",
+              "send-api",
               "integrate",
               "self-host"
             ]
