@@ -48,9 +48,11 @@ description: "Your software sends an approved template to a phone number with on
 
 | Way | Choose it if |
 | --- | --- |
-| **From code (POST)** | Your software can send a web request. Best for most software |
-| **From a link (GET)** | Your software can only open a link |
+| **From code (POST)** | Your software can send a web request. The values go in the body, and the token stays out of the address. Best for most software |
+| **From a link (GET)** | Your software can only open a link. All the values and the token are in the address |
 | **With an SDK** | Your own code also needs contacts, chats or campaigns |
+
+POST and GET send the same message. You can fill in the blanks and send PDFs, pictures and videos with both.
 
 The examples use the two values from [What to save](/api#what-to-save). The template says: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
 
@@ -148,7 +150,7 @@ https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&temp
 | `token` | A token made for **Send messages**. Tokens that can do more are refused in a link |
 | `to`, `template_id`, `reference` | The same as with POST |
 | `body.1`, `body.2` | The blanks in the text |
-| `header.link`, `header.filename` | The file |
+| `header.link`, `header.filename` | The address and the name of a [PDF, picture or video](#send-a-picture-video-or-document) |
 | `buttons.0` | The end of a link button. The first button is 0 |
 
 - Write a `+` as `%2B` and a space as `%20`. The Developers page does this for you.
@@ -273,7 +275,44 @@ You choose a country code when you make the token. Then your software can send t
 
 ## Send a picture, video or document
 
-Put a public `https://` link to the file in `header`. WhatsApp gets the file from that link.
+You can send a file with POST and with a link (GET). Both send the same message.
+
+- The template must have a picture, a video or a document at the top.
+- Put the file online first, at a public address that starts with `https://`. You send that address, and WhatsApp gets the file from it.
+
+<Tabs>
+<Tab title="From a link (GET)">
+
+Put the address of the file in `header.link`.
+
+**PDF or other document**
+
+```text
+https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&template_id=YOUR_TEMPLATE_ID&header.link=https%3A%2F%2Fexample.com%2Freport-1042.pdf&header.filename=Report.pdf&body.1=Priya
+```
+
+**Picture**
+
+```text
+https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&template_id=YOUR_TEMPLATE_ID&header.link=https%3A%2F%2Fexample.com%2Foffer.jpg&body.1=Priya
+```
+
+**Video**
+
+```text
+https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&template_id=YOUR_TEMPLATE_ID&header.link=https%3A%2F%2Fexample.com%2Ftour.mp4&body.1=Priya
+```
+
+<Warning>
+  Encode the address of the file: write `:` as `%3A`, `/` as `%2F`, `?` as `%3F`, `=` as `%3D` and `&` as `%26`. If you leave a `&` as it is, the address is cut there and the wrong file is sent, or none.
+</Warning>
+
+</Tab>
+<Tab title="From code (POST)">
+
+Put the address of the file in `variables.header.link`. You do not encode it.
+
+**PDF or other document**
 
 ```json
 {
@@ -286,9 +325,25 @@ Put a public `https://` link to the file in `header`. WhatsApp gets the file fro
 }
 ```
 
-- **Document**: The link is needed. `filename` is the name that the person sees.
-- **Picture or video**: Without a link, OpenPing sends the file that is in the template.
-- You can use a `media_id` from [`upload_media`](/api-reference#campaigns) in place of `link`.
+**Picture or video**
+
+```json
+{
+  "to": "+91 1234000001",
+  "template_id": "YOUR_TEMPLATE_ID",
+  "variables": {
+    "header": { "link": "https://example.com/offer.jpg" },
+    "body": { "1": "Priya" }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+- **Document**: The file is needed. `filename` is the name that the person sees.
+- **Picture or video**: Without a file, OpenPing sends the one that is in the template.
+- **No public address?** Upload the file with [`upload_media`](/api-reference#campaigns), and send its `media_id` in place of `link`. In a link, it is `header.media_id`. The upload needs a second token, with **Send campaigns**.
 
 ## Check if it arrived
 
