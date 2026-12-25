@@ -17,7 +17,6 @@ description: "Your software sends an approved template to a phone number with on
 - [Connect your WhatsApp number](/connect-whatsapp).
 - [Make a template](/create-a-template), and wait until Meta approves it. WhatsApp lets software start a chat only with an approved template.
 - Send only to people who agreed to get messages from you.
-- Do you run OpenPing yourself? Set `INBOX_REPLIES_ENABLED=true` in `api/.env`. Without it, the request is refused.
 
 ## Try it on the Developers page
 
@@ -335,7 +334,6 @@ The reason is in `detail`.
 | 409 | Connect WhatsApp first | [Connect your number](/connect-whatsapp) |
 | 409 | This destination is suppressed | The person [opted out](/opt-outs). Do not send |
 | 409 | This message is already being sent | Wait some seconds, then send the same request again |
-| 409 | Replies are not enabled for this deployment | Set `INBOX_REPLIES_ENABLED=true` |
 | 422 | Add the country code to the phone number | Write the number with `+` and its code, or make a token with a country code |
 | 422 | This isn’t a +91 phone number | Check the digits |
 | 422 | Missing values: body … | Fill in every blank of the template |

@@ -85,7 +85,7 @@ Each chat in `conversations` has:
 | `unread_count`, `read_seq` | How many new messages, and the number of the last one you read |
 | `last_inbound_at`, `last_activity_at` | When they last wrote, and when anything last happened |
 | `preview` | The text of the last message |
-| `replies_enabled`, `media_enabled`, `reactions_enabled` | What this OpenPing can send |
+| `replies_enabled`, `media_enabled`, `reactions_enabled` | What this OpenPing can send. `replies_enabled` is always true |
 
 `messages` gives the newest messages, the oldest of them first. For older ones, send `before_seq` from the answer. When it is empty, there are no more. Each message has:
 
