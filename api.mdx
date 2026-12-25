@@ -1,21 +1,46 @@
 ---
-title: "Use OpenPing from your own code"
+title: "Start with the API"
 sidebarTitle: "Start with the API"
-description: "Make a token, save two values, and pick your language."
+description: "Build your first request on this page, then put it in your software."
 ---
 
-<Info>
-  **In short**
+import { RequestBuilder } from "/snippets/request-builder.jsx"
 
-  - This page is for developers. You do not need it to use OpenPing.
-  - Make a token, save it with your OpenPing address, and call OpenPing from your server.
-  - Do you only want to send messages? [One request](/send-api) is enough, without an SDK.
-  - There are SDKs for Python, TypeScript, Go, PHP and Rust.
-</Info>
+## What do you want to do?
+
+<CardGroup cols={2}>
+  <Card title="Send messages" icon="paper-plane" href="#build-your-request">
+    Your software sends a WhatsApp message or a file to a phone number. One request does it. **Most people need this.**
+  </Card>
+  <Card title="Do more" icon="cube" href="#pick-your-language">
+    Your own code also adds contacts, reads chats or starts campaigns. Use an SDK.
+  </Card>
+</CardGroup>
+
+You do not write code? You do not need this page. Send from the app: [Send a campaign](/send-a-campaign).
+
+## Build your request
+
+Change the examples below. The request at the end changes with them.
+
+<RequestBuilder />
+
+<Tip>
+  This form only writes the request. It sends nothing. To send a real message to your own phone, open [Developers](https://app.openping.in/dashboard/developers) in OpenPing and click **Send test**.
+</Tip>
+
+## What you need
+
+| You need | Where you get it |
+| --- | --- |
+| A WhatsApp number | [Connect it](/connect-whatsapp) one time |
+| A template ID | [Make a template](/create-a-template) and wait until Meta approves it. Then open **Developers** in OpenPing and choose it. The ID is in the request |
+| A token | [Make a token](#make-a-token) |
+| Your address | `https://app.openping.in/api` for most people. [Other addresses](#your-address) |
 
 ## Make a token
 
-First [connect WhatsApp](/connect-whatsapp). Then make the token:
+A token lets your software use your OpenPing account.
 
 <Steps>
   <Step title="Click Developers in the menu, then Access tokens">
@@ -53,24 +78,6 @@ First [connect WhatsApp](/connect-whatsapp). Then make the token:
 - A new password does not stop your tokens. To stop a token, click **Revoke**.
 - In the Enterprise Edition, the token also has the limits of the [role](/team) of the person who made it. Super admins cannot use tokens.
 
-## What a token can do
-
-A token can do only what you choose. Tick only what your code needs.
-
-| Access | What it can do |
-| --- | --- |
-| **View contacts** | List contacts and past imports |
-| **Add contacts** | Add or import contacts, and opt them out or back in |
-| **View templates** | List templates, and the blanks each one has |
-| **View campaigns** | List campaigns, and read or export their reports |
-| **Send campaigns** | Create, test, pause, continue and cancel campaigns |
-| **Read chats** | Read chats and their files |
-| **Send messages** | Start chats, answer and send files |
-| **Send by API** | [Send a template to a phone number](/send-api), and check if it arrived |
-
-- You cannot change the access later. Make a new token, and revoke the old one.
-- No token can change your password, your WhatsApp connection, your templates, your automations or other tokens. Do that in the app.
-
 ## Your address
 
 It is the address where you open OpenPing, with `/api` after it.
@@ -83,7 +90,7 @@ It is the address where you open OpenPing, with `/api` after it.
 
 ## What to save
 
-Your app needs only these two values. Save them in a `.env` file, or in the secret settings of your host.
+Save your address and your token in a `.env` file, or in the secret settings of your host.
 
 ```bash .env
 OPENPING_URL=https://app.openping.in/api
@@ -133,9 +140,27 @@ All five have the same methods and the same version, 0.1.1. PHP and Rust install
 
 Another language? Call the API yourself, as in the test above. [Send with one request](/send-api) works in every language. [openapi.json](https://github.com/openping-in/OpenPing-SDK/blob/main/openapi.json) has every path and field, and opens in Postman.
 
+## What a token can do
+
+A token can do only what you choose. Tick only what your code needs.
+
+| Access | What it can do |
+| --- | --- |
+| **View contacts** | List contacts and past imports |
+| **Add contacts** | Add or import contacts, and opt them out or back in |
+| **View templates** | List templates, and the blanks each one has |
+| **View campaigns** | List campaigns, and read or export their reports |
+| **Send campaigns** | Create, test, pause, continue and cancel campaigns |
+| **Read chats** | Read chats and their files |
+| **Send messages** | Start chats, answer and send files |
+| **Send by API** | [Send a template to a phone number](/send-api), and check if it arrived |
+
+- You cannot change the access later. Make a new token, and revoke the old one.
+- No token can change your password, your WhatsApp connection, your templates, your automations or other tokens. Do that in the app.
+
 ## Next
 
-- [Send a message with one request](/send-api): the shortest way to send.
+- [Send a message with one request](/send-api): numbers, files, double sends and errors, in detail.
 - [Add OpenPing to your app](/integrate): what to build, and what you cannot do yet.
 - [API reference](/api-reference): every method, state and error.
 - [API fields](/api-fields): what to send and what you get back.

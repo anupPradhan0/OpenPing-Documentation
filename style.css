@@ -6,3 +6,30 @@
 
 /* Keep method and field names in one piece on phones; wide tables scroll. */
 td:first-child code { white-space: nowrap; }
+
+/* The request builder on /api (snippets/request-builder.jsx). */
+.rb { --rb-line: #d9d5d0; --rb-soft: #f7f5f3; --rb-ink: #1c1917; --rb-muted: #625c55; --rb-accent: #C2410C; --rb-bad: #b42318; border: 1px solid var(--rb-line); border-radius: 16px; color: var(--rb-ink); font-size: 14px; line-height: 1.5; margin-block: 1.25rem 2rem; }
+.dark .rb { --rb-line: #3a3633; --rb-soft: #1b1918; --rb-ink: #efebe7; --rb-muted: #a8a19a; --rb-accent: #FF7638; --rb-bad: #ff9d92; }
+.rb p { margin: 0; }
+.rb-part { display: grid; gap: 12px; padding: 20px; min-width: 0; }
+.rb-part + .rb-part { border-top: 1px solid var(--rb-line); }
+.rb-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
+.rb-title span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rb-soft); border: 1px solid var(--rb-line); font-size: 12px; }
+.rb label { display: grid; gap: 6px; font-weight: 500; }
+.rb input:not([type="file"]) { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--rb-line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 400; }
+.rb input::placeholder { color: var(--rb-muted); opacity: 1; }
+.rb-hint { color: var(--rb-muted); font-size: 13px; }
+.rb-bad { color: var(--rb-bad); font-size: 13px; }
+.rb-row, .rb-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.rb-pills button, .rb-button { min-height: 34px; padding: 5px 12px; border: 1px solid var(--rb-line); border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.rb-pills button:hover, .rb-button:hover { background: var(--rb-soft); }
+.rb-pills button[aria-pressed="true"] { border-color: var(--rb-accent); color: var(--rb-accent); box-shadow: inset 0 0 0 1px var(--rb-accent); }
+.rb .rb-drop { position: relative; justify-items: center; gap: 2px; padding: 22px 16px; border: 1.5px dashed var(--rb-line); border-radius: 12px; background: var(--rb-soft); text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.rb-drop span { color: var(--rb-muted); font-size: 13px; font-weight: 400; }
+.rb-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.rb-code { border: 1px solid var(--rb-line); border-radius: 12px; overflow: hidden; min-width: 0; }
+.rb-code > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--rb-line); color: var(--rb-muted); font-size: 13px; }
+.rb-code pre { margin: 0; padding: 14px; max-height: 420px; overflow: auto; background: var(--rb-soft); font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rb summary { cursor: pointer; color: var(--rb-muted); font-size: 13px; }
+.rb details[open] summary { margin-bottom: 10px; }
+.rb :is(input, button, pre, summary):focus-visible, .rb-drop:focus-within { outline: 2px solid var(--rb-accent); outline-offset: 2px; }
