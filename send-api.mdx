@@ -9,7 +9,7 @@ description: "Your software sends an approved template to a phone number with on
 
   - Send three things: your token, the phone number and the template ID.
   - The **Developers** page in OpenPing writes the request for you. You can also send a test there.
-  - Use **POST** if you can. Use **GET** only for software that can do no more than open a link.
+  - There are three ways: **POST**, a link (**GET**) or an **SDK**. POST is best for most software.
 </Info>
 
 ## Before you start
@@ -45,9 +45,20 @@ description: "Your software sends an approved template to a phone number with on
   **It worked if** the message is on your phone and the page shows **Delivered**.
 </Check>
 
-## Send with POST
+## Choose how to send
 
-These examples use the two values from [What to save](/api#what-to-save). The template says: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+| Way | Choose it if |
+| --- | --- |
+| **From code (POST)** | Your software can send a web request. Best for most software |
+| **From a link (GET)** | Your software can only open a link |
+| **With an SDK** | Your own code also needs contacts, chats or campaigns |
+
+The examples use the two values from [What to save](/api#what-to-save). The template says: “Hi \{\{1\}\}, your order \{\{2\}\} is on the way.”
+
+<Tabs>
+<Tab title="From code (POST)">
+
+Make the token for **Send messages**.
 
 <CodeGroup>
 
@@ -124,7 +135,98 @@ echo $answer['message_id'] ?? json_encode($answer['detail']);
 
 </CodeGroup>
 
-The answer has the number 202:
+</Tab>
+<Tab title="From a link (GET)">
+
+For software that can only open a link. All values are in the link:
+
+```text
+https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&template_id=YOUR_TEMPLATE_ID&body.1=Priya&body.2=1042
+```
+
+| In the link | What it is |
+| --- | --- |
+| `token` | A token made for **Send messages**. Tokens that can do more are refused in a link |
+| `to`, `template_id`, `reference` | The same as with POST |
+| `body.1`, `body.2` | The blanks in the text |
+| `header.link`, `header.filename` | The file |
+| `buttons.0` | The end of a link button. The first button is 0 |
+
+- Write a `+` as `%2B` and a space as `%20`. The Developers page does this for you.
+- If you open the same link again within 60 seconds, it does not send again.
+
+<Warning>
+  Everyone who sees the link can send messages from your number. Do not put it in a web page, an email or a chat. Use POST if your software can.
+</Warning>
+
+</Tab>
+<Tab title="With an SDK">
+
+The SDKs do not have the one request yet. With an SDK, your code adds the contact, opens the chat and sends: three calls. Choose this if your software also reads chats, imports contacts or starts campaigns.
+
+Make the token for **Use an SDK**, and tick **Add contacts** and **Send messages**.
+
+<CodeGroup>
+
+```python Python
+import os
+import openping
+
+client = openping.ApiClient(openping.Configuration(
+    host=os.environ["OPENPING_URL"],
+    access_token=os.environ["OPENPING_TOKEN"],
+))
+contacts = openping.ContactsApi(client)
+inbox = openping.InboxApi(client)
+
+contact = contacts.create_contact({
+    "name": "Priya",
+    "phone": {"country_code": "91", "number": "1234000001"},
+})["contact"]
+chat = inbox.start_conversation({"contact_id": contact["id"]})
+sent = inbox.send(chat["id"], {
+    "type": "template",
+    "template_id": "YOUR_TEMPLATE_ID",
+    "variables": {"body": {"1": "Priya", "2": "1042"}},
+})
+print(sent["message_id"])
+```
+
+```typescript TypeScript
+import { Configuration, ContactsApi, InboxApi } from "@openping/sdk"
+
+const config = new Configuration({
+  basePath: process.env.OPENPING_URL,
+  accessToken: process.env.OPENPING_TOKEN,
+})
+const contacts = new ContactsApi(config)
+const inbox = new InboxApi(config)
+
+const { contact } = await contacts.createContact({
+  contactCreate: { name: "Priya", phone: { countryCode: "91", number: "1234000001" } },
+})
+const chat = await inbox.startConversation({ startBody: { contactId: contact.id } })
+const sent = await inbox.send({
+  cid: chat.id,
+  sendBody: {
+    type: "template",
+    templateId: "YOUR_TEMPLATE_ID",
+    variables: { body: { 1: "Priya", 2: "1042" } },
+  },
+})
+console.log(sent.message_id)
+```
+
+</CodeGroup>
+
+How to install it, and the same steps in the other languages: [Python](/sdk-python), [TypeScript](/sdk-typescript), [Go](/sdk-go), [PHP](/sdk-php), [Rust](/sdk-rust).
+
+</Tab>
+</Tabs>
+
+## What you get back
+
+POST and GET give the same answer, with the number 202:
 
 ```json
 {
@@ -139,6 +241,8 @@ The answer has the number 202:
 </Warning>
 
 ## What to send
+
+These are the names for POST. In a link, see the **From a link (GET)** tab above.
 
 | Field | Needed | What it is |
 | --- | --- | --- |
@@ -186,29 +290,6 @@ Put a public `https://` link to the file in `header`. WhatsApp gets the file fro
 - **Document**: The link is needed. `filename` is the name that the person sees.
 - **Picture or video**: Without a link, OpenPing sends the file that is in the template.
 - You can use a `media_id` from [`upload_media`](/api-reference#campaigns) in place of `link`.
-
-## Send with a link (GET)
-
-For software that can only open a link. All values are in the link:
-
-```text
-https://app.openping.in/api/send?token=op_pat_your_token&to=%2B911234000001&template_id=YOUR_TEMPLATE_ID&body.1=Priya&body.2=1042
-```
-
-| In the link | What it is |
-| --- | --- |
-| `token` | A token made for **Send messages**. Tokens that can do more are refused in a link |
-| `to`, `template_id`, `reference` | The same as with POST |
-| `body.1`, `body.2` | The blanks in the text |
-| `header.link`, `header.filename` | The file |
-| `buttons.0` | The end of a link button. The first button is 0 |
-
-- Write a `+` as `%2B` and a space as `%20`. The Developers page does this for you.
-- If you open the same link again within 60 seconds, it does not send again.
-
-<Warning>
-  Everyone who sees the link can send messages from your number. Do not put it in a web page, an email or a chat. Use POST if your software can.
-</Warning>
 
 ## Check if it arrived
 
