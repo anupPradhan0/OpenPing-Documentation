@@ -28,7 +28,7 @@ Your app  →  your server  →  OpenPing API  →  WhatsApp  →  the person
 
 - [Connect your WhatsApp number](/connect-whatsapp).
 - [Make a template](/create-a-template) for each message your app sends first, and wait until Meta approves it.
-- [Make a token](/api#make-a-token).
+- [Make a token](/api#make-a-token), and tick what your app needs.
 - Do you run OpenPing yourself? Set `INBOX_REPLIES_ENABLED=true` in `api/.env`. Without it, single messages are refused. To send files, also set `INBOX_MEDIA_ENABLED=true`.
 
 ## What to build
@@ -36,7 +36,7 @@ Your app  →  your server  →  OpenPing API  →  WhatsApp  →  the person
 | In your app | Call these methods, in this order |
 | --- | --- |
 | Someone signs up | `create_contact` |
-| An order ships, a payment is due | `create_contact`, `start_conversation`, `send` with a template |
+| An order ships, a payment is due | [One request](/send-api) to `/send`. In an SDK: `create_contact`, `start_conversation`, `send` with a template |
 | You have an offer for many people | `create_broadcast`, then `broadcast_report` |
 | Someone writes to you | `conversations` with unread on, `messages`, `send`, `read` |
 | Someone turns off messages in your app | `opt_out_contact` |
@@ -70,7 +70,7 @@ Ask `list_sendable_templates` what a template needs. Then send the values like t
 
 - **body**: one value for each blank. If the template has names such as `{{order}}`, use the name in place of the number.
 - **buttons**: the end of a link button. The first button is 0.
-- **header**: the file, for a template with a picture, video or document. Get the `media_id` from `upload_media`.
+- **header**: the file, for a template with a picture, video or document. Get the `media_id` from `upload_media`, or give a public `https://` address as `link`.
 - In a campaign, `contact.name` puts in each person’s own name. A column of an imported file works too, such as `contact.city`.
 
 Leave out the parts your template does not have.
@@ -100,9 +100,9 @@ Ask `get_upload` until the status is `DONE`. Then give its id to `create_broadca
 | Not there yet | What to do now |
 | --- | --- |
 | OpenPing calls your server when a reply or a result comes in (webhooks) | Ask every minute or so |
-| Send to a phone number in one call | Add the contact, start the chat, then send |
-| A key that stops double sends for single messages | Save the `message_id`. After a timeout, look in the chat first |
+| `/send` in the SDKs | Call it yourself. The [examples](/send-api#send-with-post) are short |
+| A key that stops double sends for `send` in a chat | Use [`reference` with `/send`](/send-api#do-not-send-twice). Or look in the chat first after a timeout |
 | Change, delete or get one contact | Find it with `list_contacts` and `q` |
-| A token with fewer rights | In the Enterprise Edition, make a [person with a small role](/team), and make the token as that person |
+| Change templates, automations or the WhatsApp connection with a token | Use the app |
 | Pipelines, contact fields, teams and billing in the SDKs | Use the app |
 | Typed answers | The SDKs give plain data. See [every field](/api-fields) |
