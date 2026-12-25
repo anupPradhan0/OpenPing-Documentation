@@ -10,12 +10,23 @@ description: "Every method in the SDKs, with its path, the states and the errors
   - Python, Rust and this page write names like `create_contact`.
   - TypeScript and PHP write `createContact`. Go writes `CreateContact`.
   - What to put in each one is in [API fields](/api-fields).
+  - Each part says which [access](/api#what-a-token-can-do) the token needs.
   - The API calls a campaign a **broadcast**, and an automation a **flow**.
 </Info>
 
+## Send with one request
+
+Not in the SDKs yet. Call it yourself: see [Send a message with one request](/send-api). The token needs **Send by API**.
+
+| What it does | Path |
+| --- | --- |
+| Send a template to a phone number | `POST /send` |
+| The same, for software that can only open a link | `GET /send` |
+| See if that message arrived | `GET /send/{message_id}` |
+
 ## Account
 
-In `AuthApi`.
+In `AuthApi`. Works with every token.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -23,7 +34,7 @@ In `AuthApi`.
 
 ## Contacts
 
-In `ContactsApi`.
+In `ContactsApi`. Reading needs **View contacts**. The others need **Add contacts**.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -40,7 +51,7 @@ Lists give at most 200 rows. Use `limit` and `offset` to get the next ones, unti
 
 ## Templates
 
-In `TemplatesApi`.
+In `TemplatesApi`. `list_templates` needs **View templates**. A token cannot use the others: do that in the app.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -53,7 +64,7 @@ In `TemplatesApi`.
 
 ## Campaigns
 
-In `BroadcastsApi`.
+In `BroadcastsApi`. `list_sendable_templates` needs **View templates**. Reading needs **View campaigns**. The others need **Send campaigns**.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -73,7 +84,7 @@ In `BroadcastsApi`.
 
 ## Inbox
 
-In `InboxApi`.
+In `InboxApi`. `conversations`, `messages` and `download` need **Read chats**. The others need **Send messages**.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -90,7 +101,7 @@ In `InboxApi`.
 
 ## Automation
 
-In `FlowsApi`.
+In `FlowsApi`. A token cannot use these: do it in the app.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -110,7 +121,7 @@ In `FlowsApi`.
 
 ## WhatsApp connection
 
-In `WhatsappApi`.
+In `WhatsappApi`. A token cannot use these: do it in the app.
 
 | Method | What it does | Path |
 | --- | --- | --- |
@@ -119,13 +130,9 @@ In `WhatsappApi`.
 | `delete_connection` | Disconnect the number. Sending stops | `DELETE /whatsapp/connection` |
 | `embedded_signup` | The last step of Meta’s sign-up window | `POST /whatsapp/embedded-signup` |
 
-<Warning>
-  Most apps need only `get_connection`. The others change the number for everyone.
-</Warning>
-
 ## Message states
 
-The `state` of one message from `messages`:
+The `state` of one message, from `messages` or `GET /send/{message_id}`:
 
 | State | What it means |
 | --- | --- |
@@ -135,7 +142,7 @@ The `state` of one message from `messages`:
 | `SENT` | It is on its way to the phone |
 | `DELIVERED` | It is on the phone |
 | `READ` | The person opened it. Some people turn this off |
-| `FAILED` | It did not arrive. The reason is in `event` |
+| `FAILED` | It did not arrive. The reason is in `event`, or in `error` from `/send` |
 | `UNKNOWN` | The connection broke while sending. It may have arrived, so check first |
 
 ## Campaign states
@@ -159,7 +166,7 @@ An error has a number and a `detail` that says what is wrong.
 | --- | --- | --- |
 | 400 | A value cannot be used, such as a wrong phone number | Change the value |
 | 401 | The token is wrong, expired or revoked, or it is for another address | Check both values in `.env` |
-| 403 | This token may not do this | Do it in the app, or ask for the permission |
+| 403 | This token may not do this | Read `detail`. Make a token with that [access](/api#what-a-token-can-do), or do it in the app |
 | 404 | It does not exist, or it is not yours | Check the id |
 | 409 | Not possible now. For example: the 24 hours are over, the person opted out, or WhatsApp is not connected | Read `detail` |
 | 422 | A field is missing or wrong | `detail` names the field |
@@ -168,5 +175,5 @@ An error has a number and a `detail` that says what is wrong.
 | 503 | A part of OpenPing is down for a moment | Try again later. If you were sending, check the chat first |
 
 <Tip>
-  Reading again is always safe. Sending again is safe only for a campaign with an `Idempotency-Key`.
+  Reading again is always safe. Sending again is safe only for a campaign with an `Idempotency-Key`, or for `/send` with a `reference`.
 </Tip>

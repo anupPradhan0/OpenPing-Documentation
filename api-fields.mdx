@@ -12,6 +12,20 @@ description: "What to send, what you get back, and the limits for files and list
   - What you get back has the names on this page in every language.
 </Info>
 
+## Send with one request
+
+Send this to [`POST /send`](/send-api):
+
+| Field | Needed | What it is |
+| --- | --- | --- |
+| `to` | Yes | The phone number |
+| `template_id` | Yes | An approved template |
+| `variables` | If the template has blanks | See [how to fill them in](/integrate#fill-in-the-blanks-of-a-template) |
+| `reference` | No | Your own ID. The same one is sent only once in 24 hours |
+| `country_code` | No | Such as `91`, for a number without one |
+
+You get `message_id`, `state` and `duplicate` back. `GET /send/{message_id}` gives `message_id`, `state` and `error`.
+
 ## Contacts
 
 Send this to `create_contact`:
